@@ -17,6 +17,8 @@ import StudentSubmitReport from "./figma/student-submit-report.tsx";
 import StudentQrCodes from "./figma/student-qr.tsx";
 import StudentSessionHistory from "./figma/student-history.tsx";
 import StudentWaitingList from "./figma/student-waiting-list.tsx";
+import StudentMyReports from "./figma/student-my-reports.tsx";
+import StudentNotifications from "./figma/student-notifications.tsx";
 import "./figma-runtime.css";
 
 const SCREENS = {
@@ -33,6 +35,8 @@ const SCREENS = {
   qr: StudentQrCodes,
   history: StudentSessionHistory,
   waiting: StudentWaitingList,
+  myReports: StudentMyReports,
+  notifications: StudentNotifications,
   report: StudentSubmitReport,
   admin: AdminDashboard,
   adminBookings: AdminBookings,
@@ -51,6 +55,7 @@ const NODE_ROUTES = {
   "568:4431": "bookings", "568:4433": "qr", "568:4435": "history",
   "568:4437": "history", "568:4439": "home",
   "386:1264": "bookings", "688:5120": "waiting", "688:5121": "waiting",
+  "568:4437": "notifications", "568:4525": "notifications",
   // Booking journey
   "386:1619": "project", "457:896": "dashboard",
   "386:1680": "manualProject", "386:1685": "studentDetails",
@@ -66,9 +71,14 @@ const NODE_ROUTES = {
   "568:6010": "dashboard", "568:6016": "bookings", "568:6022": "history",
   "568:6946": "bookings", "568:6959": "dashboard",
   "568:6965": "studentDetails", "568:6971": "bookings",
-  "568:6977": "qr", "568:6983": "history", "568:6989": "report",
+  "568:6977": "qr", "568:6983": "history", "568:6989": "myReports",
   "688:5033": "dashboard", "688:5035": "bookings", "688:5037": "history",
   "688:5097": "dashboard", "688:5103": "bookings", "688:5109": "pc",
+  "542:3029": "dashboard", "542:3030": "studentDetails", "542:3031": "bookings",
+  "542:3042": "dashboard", "542:3044": "report",
+  "568:5833": "dashboard", "568:5834": "studentDetails", "568:5835": "bookings",
+  "568:5836": "dashboard", "568:5850": "dashboard", "568:5851": "bookings",
+  "568:5853": "qr", "568:5855": "myReports", "688:5140": "waiting",
   "568:7663": "studentDetails", "568:7670": "dashboard", "568:7676": "bookings",
   "688:5080": "pc",
   "542:2823": "dashboard", "542:2824": "studentDetails",
@@ -82,6 +92,8 @@ const NODE_ROUTES = {
 const ACTION_NODES = new Set(["688:3620","688:5073","688:5091"]);
 const OVERLAY_TRIGGERS = {
   "568:6320": "386:4117", "568:6326": "386:4071",
+  "568:5863": "386:4071", "568:5871": "386:4071", "568:5879": "386:4071",
+  "568:5887": "386:4071", "568:5895": "542:2796", "568:5903": "386:4071",
   "568:6616": "386:4117", "568:6622": "386:4071",
   "568:6912": "386:4117", "568:6918": "386:4071",
   "568:6934": "542:3422", "568:6940": "386:4071",
@@ -246,7 +258,8 @@ export default function App() {
     home: "Meliora", dashboard: "Student dashboard", studentDetails: "Student details",
     project: "Project selection", manualProject: "New project", pc: "PC selection",
     schedule: "Date and time", summary: "Booking summary", confirmation: "Booking confirmed",
-    bookings: "My bookings", qr: "QR access", history: "Session history",
+    bookings: "My bookings", qr: "QR access", history: "Session history", waiting: "Waiting list",
+    myReports: "My reports", notifications: "Notifications",
     report: "Submit a report", admin: "Admin dashboard",
     adminBookings: "Admin bookings", adminPcs: "PC management", waiting: "Waiting list",
   }[screen] || "Meliora"), [screen]);
