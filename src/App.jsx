@@ -13,6 +13,10 @@ import MyBookings from "./figma/my-bookings.tsx";
 import AdminDashboard from "./figma/admin-dashboard.tsx";
 import AdminBookings from "./figma/admin-bookings.tsx";
 import AdminPcManagement from "./figma/admin-pc-management.tsx";
+import AdminWaitingList from "./figma/admin-waiting-list.tsx";
+import AdminBookingManagement from "./figma/admin-booking-management.tsx";
+import AdminPcOverview from "./figma/admin-pc-overview.tsx";
+import AdminReports from "./figma/admin-reports.tsx";
 import StudentSubmitReport from "./figma/student-submit-report.tsx";
 import StudentQrCodes from "./figma/student-qr.tsx";
 import StudentSessionHistory from "./figma/student-history.tsx";
@@ -41,6 +45,10 @@ const SCREENS = {
   admin: AdminDashboard,
   adminBookings: AdminBookings,
   adminPcs: AdminPcManagement,
+  adminWaiting: AdminWaitingList,
+  adminBookingManagement: AdminBookingManagement,
+  adminPcOverview: AdminPcOverview,
+  adminReports: AdminReports,
 };
 
 const NODE_ROUTES = {
@@ -85,8 +93,10 @@ const NODE_ROUTES = {
   "542:2825": "bookings", "542:2836": "dashboard", "542:2839": "report",
   // Admin navigation
   "466:2402": "adminBookings", "466:2449": "adminPcs",
-  "466:2488": "adminBookings", "568:5717": "adminBookings",
-  "466:10795": "adminPcs", "466:5428": "adminPcs",
+  "466:2488": "adminWaiting", "568:5717": "adminBookingManagement",
+  "466:10795": "adminPcOverview", "466:5428": "adminPcs",
+  "568:2217": "adminBookings", "568:2223": "adminPcs",
+  "466:7399": "admin", "466:7402": "home",
 };
 
 const ACTION_NODES = new Set(["688:3620","688:5073","688:5091"]);
@@ -243,8 +253,14 @@ export default function App() {
     if (/session history/.test(text)) return navigate("history");
     if (/submit a report|report a pc issue|my reports/.test(text)) return navigate("report");
     if (/dashboard|overview/.test(text)) return navigate("dashboard");
-    if (/admin bookings|review requests|booking management/.test(text)) return navigate("adminBookings");
+    if (/admin bookings|review requests|booking requests/.test(text)) return navigate("adminBookings");
+    if (/booking management/.test(text)) return navigate("adminBookingManagement");
+    if (/waiting list/.test(text) && screen.startsWith("admin")) return navigate("adminWaiting");
+    if (/pc overview|pc inventory/.test(text)) return navigate("adminPcOverview");
     if (/pc management|view inventory|lab management/.test(text)) return navigate("adminPcs");
+    if (/reports & complaints|admin reports/.test(text)) return navigate("adminReports");
+    if (screen === "adminWaiting" && /promote/.test(text)) { setNotice("The selected waiting request has been promoted in the prototype."); return; }
+    if (screen === "adminWaiting" && /remove/.test(text)) { setNotice("The selected waiting request has been removed in the prototype."); return; }
     if (/add project/.test(text)) return navigate("manualProject");
     if (/continue/.test(text) && screen === "studentDetails") {
       if (!student.name.trim() || !student.usn.trim()) {
@@ -262,6 +278,8 @@ export default function App() {
     myReports: "My reports", notifications: "Notifications",
     report: "Submit a report", admin: "Admin dashboard",
     adminBookings: "Admin bookings", adminPcs: "PC management", waiting: "Waiting list",
+    adminWaiting: "Admin waiting list", adminBookingManagement: "Admin booking management",
+    adminPcOverview: "PC inventory overview", adminReports: "Reports and complaints",
   }[screen] || "Meliora"), [screen]);
 
   return (
