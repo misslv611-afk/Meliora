@@ -1,0 +1,37 @@
+@import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Cormorant+Garamond:wght@300;400;500&family=DM+Serif+Display&family=Gurajada&family=IBM+Plex+Mono&family=IBM+Plex+Sans+Devanagari&family=IM+Fell+DW+Pica+SC&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=Irish+Grover&family=Jacques+Francois+Shadow&family=Kirang+Haerang&family=Konkhmer+Sleokchher&family=Langar&family=Manrope:wght@400;500;600;700;800&family=Roboto+Mono:wght@300;400&family=Space+Grotesk:wght@400;500&family=Spirax&family=Squada+One&family=Sumana&family=Sunshiney&family=Supermercado+One&family=Sirin+Stencil&family=Trade+Winds&family=Unna&family=Vast+Shadow&family=ZCOOL+KuaiLe&family=Zen+Dots&family=Sour+Gummy&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Figma exports encode the family and weight into an arbitrary Tailwind class.
+   Map those exact labels to the real Google Fonts family names. */
+[class*="Manrope:SemiBold"],[class*="Manrope:Regular"]{font-family:"Manrope",sans-serif!important}
+[class*="Cormorant_Garamond:Light"]{font-family:"Cormorant Garamond",serif!important}
+[class*="SirinStencil:Regular"]{font-family:"Sirin Stencil",cursive!important}
+[class*="Sunshiney:Regular"]{font-family:"Sunshiney",cursive!important}
+[class*="ZCOOL_KuaiLe:Regular"]{font-family:"ZCOOL KuaiLe",cursive!important}
+[class*="Supermercado:Regular"]{font-family:"Supermercado One",cursive!important}
+[class*="Spirax:Regular"]{font-family:"Spirax",cursive!important}
+[class*="Vast_Shadow:Regular"]{font-family:"Vast Shadow",cursive!important}
+[class*="Langar:Regular"]{font-family:"Langar",cursive!important}
+[class*="Jacques_Francois_Shadow:Regular"]{font-family:"Jacques Francois Shadow",serif!important}
+[class*="Gurajada:Regular"]{font-family:"Gurajada",serif!important}
+[class*="Trade_Winds:Regular"]{font-family:"Trade Winds",cursive!important}
+[class*="Squada_One:Regular"]{font-family:"Squada One",sans-serif!important}
+[class*="Konkhmer_Sleokchher:Regular"]{font-family:"Konkhmer Sleokchher",sans-serif!important}
+[class*="Roboto_Mono:Light"]{font-family:"Roboto Mono",monospace!important}
+[class*="Space_Grotesk:Regular"],[class*="Space_Grotesk:Medium"]{font-family:"Space Grotesk",sans-serif!important}
+[class*="Instrument_Serif:Regular"],[class*="Instrument_Serif:Italic"]{font-family:"Instrument Serif",serif!important}
+[class*="IBM_Plex_Mono:Regular"]{font-family:"IBM Plex Mono",monospace!important}
+[class*="IM_FELL_DW_Pica_SC:Regular"]{font-family:"IM Fell DW Pica SC",serif!important}
+[class*="Sumana:Regular"]{font-family:"Sumana",serif!important}
+[class*="Unna:Regular"]{font-family:"Unna",serif!important}
+[class*="Irish_Grover:Regular"]{font-family:"Irish Grover",cursive!important}
+[class*="IBM_Plex_Sans_Devanagari:Regular"]{font-family:"IBM Plex Sans Devanagari",sans-serif!important}
+[class*="Kirang_Haerang:Regular"]{font-family:"Kirang Haerang",cursive!important}
+[class*="Sour_Gummy:Regular"]{font-family:"Sour Gummy",sans-serif!important}
+[class*="Zen_Dots:Regular"]{font-family:"Zen Dots",sans-serif!important}
+[class*="Barlow_Condensed:Bold"]{font-family:"Barlow Condensed",sans-serif!important}
+[class*="Inter:Semi_Bold"],[class*="Inter:Regular"],[class*="Inter:Medium"]{font-family:"Inter",sans-serif!important}
+[class*="DM_Serif_Display:Regular"]{font-family:"DM Serif Display",serif!important}
