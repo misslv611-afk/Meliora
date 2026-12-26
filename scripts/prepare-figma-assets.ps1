@@ -45,8 +45,15 @@ foreach ($file in $files) {
     Set-Content -LiteralPath $file.FullName -Value $content -Encoding utf8
 }
 
-$remaining = Select-String -Path (Join-Path $figmaDir "*.tsx") -Pattern "www\.figma\.com/api/mcp/asset" -SimpleMatch:$false -ErrorAction SilentlyContinue
-if ($remaining) { throw "Some temporary Figma asset URLs remain. Re-run after checking the download errors." }
+# Remove the now-unused temporary URL prefix from every generated file.
+foreach ($file in $files) {
+    $content = Get-Content -LiteralPath $file.FullName -Raw
+    $content = [regex]::Replace($content, '(?m)^const\s+assetPathPrefix\s*=\s*"https://www\.figma\.com/api/mcp/asset/[^"]+";\r?\n', '')
+    Set-Content -LiteralPath $file.FullName -Value $content -Encoding utf8
+}
+
+$remaining = Select-String -Path (Join-Path $figmaDir "*.tsx") -Pattern 'https://www\.figma\.com/api/mcp/asset/|\$\{assetPathPrefix\}' -ErrorAction SilentlyContinue
+if ($remaining) { throw "Temporary Figma asset references remain. Check the files listed above." }
 
 Write-Host ""
 Write-Host "Figma asset preparation complete."
