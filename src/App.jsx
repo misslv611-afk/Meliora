@@ -106,6 +106,7 @@ export default function App() {
   const [overlay, setOverlay] = useState(null);
   const [student, setStudent] = useState({ name: "", usn: "", department: "Computer Science" });
   const [project, setProject] = useState("StudyMate");
+  const [projectDraft, setProjectDraft] = useState({ name: "", description: "", deadline: "" });
   const [booking, setBooking] = useState({ pc: "PC-01", date: "2026-11-23", time: "10:00", duration: "2 hours", purpose: "" });
   const [notice, setNotice] = useState("");
   const [savedBookings, setSavedBookings] = useState(() => {
@@ -238,9 +239,23 @@ export default function App() {
                 <label>Department<input value={student.department} onChange={(e) => setStudent((s) => ({ ...s, department: e.target.value }))} /></label>
               </div>
             )}
+            {overlay.id === "project-form" && (
+              <div className="meliora-dialog-fields">
+                <label>Project name<input value={projectDraft.name} onChange={(e) => setProjectDraft((p) => ({ ...p, name: e.target.value }))} placeholder="Enter project name" /></label>
+                <label>Description<input value={projectDraft.description} onChange={(e) => setProjectDraft((p) => ({ ...p, description: e.target.value }))} placeholder="What are you building?" /></label>
+                <label>Deadline<input type="date" value={projectDraft.deadline} onChange={(e) => setProjectDraft((p) => ({ ...p, deadline: e.target.value }))} /></label>
+              </div>
+            )}
+            {overlay.id === "purpose-form" && (
+              <div className="meliora-dialog-fields">
+                <label>Session purpose<input value={booking.purpose} onChange={(e) => setBooking((b) => ({ ...b, purpose: e.target.value }))} placeholder="What will you work on?" /></label>
+              </div>
+            )}
             <div className="meliora-dialog-actions">
               <button className="meliora-secondary" onClick={() => setOverlay(null)}>Close</button>
               {overlay.id === "student-form" && <button className="meliora-primary" onClick={() => { if (student.name.trim() && student.usn.trim()) { setOverlay(null); navigate("project"); } }}>Save & continue</button>}
+              {overlay.id === "project-form" && <button className="meliora-primary" onClick={() => { if (projectDraft.name.trim()) { setProject(projectDraft.name.trim()); setOverlay(null); setNotice("Project details saved."); } }}>Save project</button>}
+              {overlay.id === "purpose-form" && <button className="meliora-primary" onClick={() => setOverlay(null)}>Save purpose</button>}
               {overlay.id === "386:4071" && <button className="meliora-primary" onClick={() => setOverlay(null)}>Done</button>}
               {overlay.id === "386:4117" && <button className="meliora-primary" onClick={() => setOverlay(null)}>Close QR preview</button>}
             </div>
