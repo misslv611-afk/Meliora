@@ -271,25 +271,3 @@ export default function AdminMelioraPcManagement() {
     </div>
   );
 }
-SUPER CRITICAL: The generated React+Tailwind code MUST be converted to match the target project's technology stack and styling system.
-1. Analyze the target codebase to identify: technology stack, styling approach, component patterns, and design tokens
-2. Convert React syntax to the target framework/library
-3. Transform all Tailwind classes to the target styling system while preserving exact visual design
-4. Follow the project's existing patterns and conventions
-DO NOT install any Tailwind as a dependency unless the user instructs you to do so.
-
-Node ids have been added to the code as data attributes, e.g. `data-node-id="1:2"`.
-These styles are contained in the design: MELIORA / System B / Navigation brand: Font(family: "Cormorant Garamond", style: Light, size: 32, weight: 300, lineHeight: 40, letterSpacing: 0.5), MELIORA / Booking / Caption: Font(family: "Inter", style: Regular, size: 12, weight: 400, lineHeight: 18, letterSpacing: 0), MELIORA / System B / UI label: Font(family: "Manrope", style: SemiBold, size: 14, weight: 600, lineHeight: 20, letterSpacing: 0), MELIORA / System B / H2: Font(family: "Cormorant Garamond", style: Light, size: 64, weight: 300, lineHeight: 68, letterSpacing: -0.5), MELIORA / Booking / Body: Font(family: "Inter", style: Regular, size: 16, weight: 400, lineHeight: 24, letterSpacing: 0), MELIORA / System B / H4: Font(family: "Manrope", style: SemiBold, size: 24, weight: 600, lineHeight: 32, letterSpacing: 0).
-Component descriptions: The following components have usage descriptions or documentation links defined in Figma. These descriptions provide important context about the intended usage, best practices, and any constraints for each component. Follow these guidelines when implementing or using these components.
-
-## B/Icon
-**Node ID:** 70:744
-
-System B only · 24 px box / 20 px glyph / 1.5 px stroke.
-
-## B/Button
-**Node ID:** 70:903
-
-System B only. Primary / Secondary × Default / Disabled. Label is editable; disabled variants are visual specifications, not wired behavior.
-The generated code contains image and SVG URL constants, e.g. const image = `${assetPathPrefix}/<asset file name>`, where assetPathPrefix is declared once at the top of the code and every asset URL interpolates it. These URLs are temporary download sources and expire after 7 days. Download each asset into the project with curl -L, then replace its URL in the generated code with a reference to the downloaded asset. Never use the temporary URLs as runtime image sources.
-IMPORTANT: This design contains prototype interactions. You MUST get the interaction data (triggers, actions, destinations, and transitions) to faithfully recreate this design. IMMEDIATELY call the `get_interaction_context` tool with the same node ID and file key.
