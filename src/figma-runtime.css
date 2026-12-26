@@ -1,0 +1,20 @@
+html,body,#root{min-height:100%;margin:0}
+body{background:#fff}
+.meliora-figma-app{position:relative;min-height:100vh;width:100%;overflow-x:auto;background:#fff;color:#20232a}
+.meliora-figma-stage{position:relative;width:1440px;min-height:100vh;margin:0 auto;background:#fff}
+@media(max-width:1440px){.meliora-figma-stage{margin-left:0;margin-right:0}}
+.meliora-toast{position:fixed;z-index:1000;right:24px;bottom:24px;max-width:420px;padding:14px 18px;background:#20232a;color:#fff;border-radius:4px;box-shadow:0 12px 36px #0002;font:14px Manrope,sans-serif}
+.meliora-toast button{margin-left:16px;border:0;background:transparent;color:inherit;font-size:20px}
+.meliora-overlay-backdrop{position:fixed;inset:0;z-index:1100;display:grid;place-items:center;padding:24px;background:#10141c88;backdrop-filter:blur(5px)}
+.meliora-dialog{position:relative;width:min(520px,100%);padding:36px;background:#fff;border:1px solid #d9dce2;box-shadow:0 24px 80px #10141c35;color:#20232a}
+.meliora-dialog-close{position:absolute;right:16px;top:12px;border:0;background:transparent;font-size:28px;color:#555}
+.meliora-dialog-kicker{font:11px "Roboto Mono",monospace;letter-spacing:1px;color:#777;margin:0 0 12px}
+.meliora-dialog h2{font:32px "DM Serif Display",serif;margin:0 0 10px}
+.meliora-dialog>p:not(.meliora-dialog-kicker){font:14px/1.65 Inter,sans-serif;color:#5f6671}
+.meliora-dialog-fields{display:grid;gap:14px;margin:22px 0}
+.meliora-dialog-fields label{display:grid;gap:7px;font:12px Manrope,sans-serif;font-weight:700}
+.meliora-dialog-fields input{width:100%;padding:12px;border:1px solid #c9cdd4;border-radius:2px;font:14px Inter,sans-serif}
+.meliora-dialog-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:24px}
+.meliora-dialog-actions button{padding:12px 18px;border-radius:2px;font:600 13px Manrope,sans-serif;cursor:pointer}
+.meliora-secondary{background:#fff;border:1px solid #20232a;color:#20232a}
+.meliora-primary{background:#20232a;border:1px solid #20232a;color:#fff}
