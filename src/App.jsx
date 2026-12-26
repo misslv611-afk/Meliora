@@ -61,7 +61,7 @@ const NODE_ROUTES = {
   "386:960": "bookings", "386:970": "history",
   "542:5223": "report", "542:5230": "report",
   "568:4431": "bookings", "568:4433": "qr", "568:4435": "history",
-  "568:4437": "history", "568:4439": "home",
+  "568:4439": "home",
   "386:1264": "bookings", "688:5120": "waiting", "688:5121": "waiting",
   "568:4437": "notifications", "568:4525": "notifications",
   // Booking journey
@@ -92,10 +92,11 @@ const NODE_ROUTES = {
   "542:2823": "dashboard", "542:2824": "studentDetails",
   "542:2825": "bookings", "542:2836": "dashboard", "542:2839": "report",
   // Admin navigation
-  "466:2402": "adminBookings", "466:2449": "adminPcs",
+  "466:2402": "adminBookings", "466:2449": "adminPcOverview",
   "466:2488": "adminWaiting", "568:5717": "adminBookingManagement",
   "466:10795": "adminPcOverview", "466:5428": "adminPcs",
   "568:2217": "adminBookings", "568:2223": "adminPcs",
+  "542:5237": "adminReports", "542:4278": "admin",
   "466:7399": "admin", "466:7402": "home",
 };
 
