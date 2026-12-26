@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { QRCodeSVG } from "qrcode.react";
 import MelioraHomepage from "./figma/homepage.tsx";
 import StudentDashboard from "./figma/dashboard.tsx";
 import StudentDetails from "./figma/booking-student.tsx";
@@ -78,7 +79,7 @@ const OVERLAYS = {
   "466:8332": { title: "Student details", body: "Your student profile is used to associate reservations with your USN." },
   "466:10369": { title: "PC inventory", body: "Choose an available workstation from the laboratory inventory." },
   "386:4071": { title: "Booking details", body: "Review the selected reservation details." },
-  "386:4117": { title: "Session QR", body: "This prototype QR preview is for demonstration. It is not a live attendance credential." },
+  "386:4117": { title: "Session QR", body: "A unique QR code is generated for the latest reservation in this browser. Live attendance verification still requires a connected backend." },
   "568:3744": { title: "Cancel booking", body: "Are you sure you want to cancel this reservation?" },
   "542:3422": { title: "QR scanner", body: "Camera-based QR verification requires a connected device and a real verification service." },
   "466:6508": { title: "Enter details", body: "Complete the required information to continue." },
@@ -143,6 +144,7 @@ export default function App() {
       project,
       ...booking,
       status: "Confirmed",
+      sessionToken: "MELIORA-" + Date.now() + "-" + Math.random().toString(36).slice(2, 10).toUpperCase(),
       createdAt: new Date().toISOString(),
     };
     setSavedBookings((items) => [record, ...items]);
@@ -249,6 +251,12 @@ export default function App() {
             {overlay.id === "purpose-form" && (
               <div className="meliora-dialog-fields">
                 <label>Session purpose<input value={booking.purpose} onChange={(e) => setBooking((b) => ({ ...b, purpose: e.target.value }))} placeholder="What will you work on?" /></label>
+              </div>
+            )}
+            {overlay.id === "386:4117" && (
+              <div className="meliora-qr-preview">
+                <QRCodeSVG value={savedBookings[0]?.sessionToken || "MELIORA-DEMO-QR"} size={190} level="H" includeMargin />
+                <small>{savedBookings[0]?.id || "DEMO SESSION"} · {savedBookings[0]?.status || "Preview"}</small>
               </div>
             )}
             <div className="meliora-dialog-actions">
