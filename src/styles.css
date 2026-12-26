@@ -22,7 +22,7 @@
 
 
 /* Figma-aligned project selection screen */
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400&family=DM+Serif+Display&family=Inter:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+
 .figma-project-page{min-height:100vh;background:#fff;color:#20232a;font-family:Inter,Arial,sans-serif}
 .figma-nav{height:88px;background:#f4f5f7}
 .figma-nav-inner{height:88px;max-width:1328px;margin:auto;padding:0 24px;border-bottom:1px solid #20232a;display:flex;align-items:center;justify-content:space-between}
@@ -81,7 +81,7 @@
 
 
 /* MELIORA — team Figma System B implementation */
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500&family=DM+Serif+Display&family=Inter:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+
 :root{--meliora-ink:#20232a;--meliora-surface:#f4f5f7;--meliora-lavender:#d9cbef;--meliora-blue:#c5e2f5;--meliora-line:#d8dbe0;--meliora-muted:#68707c}
 *{box-sizing:border-box}
 body{margin:0;background:#fff;color:var(--meliora-ink);font-family:Inter,Arial,sans-serif}
