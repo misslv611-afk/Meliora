@@ -84,11 +84,12 @@ const OVERLAYS = {
   "466:6508": { title: "Enter details", body: "Complete the required information to continue." },
 };
 
+const FIELD_NODES = new Set(["386:1603","386:1604","386:1605","688:4951","688:4956"]);
 function getNodeId(element, boundary) {
   let current = element;
   while (current && current !== boundary) {
     const id = current.getAttribute?.("data-node-id");
-    if (id) return id;
+    if (id && (NODE_ROUTES[id] || OVERLAYS[id] || FIELD_NODES.has(id))) return id;
     current = current.parentElement;
   }
   return "";
@@ -145,6 +146,16 @@ export default function App() {
     const root = event.currentTarget;
     const nodeId = getNodeId(event.target, root);
     const route = NODE_ROUTES[nodeId];
+    if (FIELD_NODES.has(nodeId)) {
+      event.preventDefault();
+      setOverlay({ title: "Student details", body: "Enter your name, USN and department to continue.", id: "student-form" });
+      return;
+    }
+    if (OVERLAYS[nodeId]) {
+      event.preventDefault();
+      openOverlay(nodeId);
+      return;
+    }
     if (route) {
       if (nodeId === "386:2044") {
         event.preventDefault();
@@ -173,7 +184,7 @@ export default function App() {
         setOverlay({ title: "Student details required", body: "Please enter your name and USN to continue.", id: "student-form" });
       } else navigate("project");
     }
-  }, [navigate, screen, student, finishBooking]);
+  }, [navigate, screen, student, finishBooking, openOverlay]);
 
   const CurrentScreen = SCREENS[screen] || MelioraHomepage;
   const title = useMemo(() => ({
