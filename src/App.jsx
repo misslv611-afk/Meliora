@@ -103,12 +103,14 @@ const NODE_ROUTES = {
   "542:5237": "adminReports", "542:4278": "admin",
   "542:4033": "reportDetails", "568:5895": "reportDetails",
   "618:4920": "adminLabManagement", "618:4944": "adminLabManagement", "618:4950": "adminLabManagement",
+  "618:4968": "adminReports", "618:4977": "adminReports", "618:4980": "adminReports",
   "466:7417": "admin", "466:7420": "home", "466:9167": "adminPcOverview",
   "466:7399": "admin", "466:7402": "home",
 };
 
 const ACTION_NODES = new Set(["688:3620","688:5073","688:5091"]);
 const OVERLAY_TRIGGERS = {
+  "618:4923": "542:3422", "618:4947": "542:3422", "618:4953": "542:3422",
   "568:6320": "386:4117", "568:6326": "386:4071",
   "568:5863": "386:4071", "568:5871": "386:4071", "568:5879": "386:4071",
   "568:5887": "386:4071", "568:5903": "386:4071",
