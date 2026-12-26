@@ -19,6 +19,39 @@ const initialPCs=[
 const read=(key,fallback)=>{try{return JSON.parse(window.localStorage.getItem(key))??fallback}catch{return fallback}};
 const readArray=(key,fallback)=>{const value=read(key,fallback);return Array.isArray(value)?value:fallback};
 function Tag({children}){return <span className={"tag "+String(children).toLowerCase().replaceAll(" ","-")}>{children}</span>}
+
+function ProjectSelectionScreen({studentName,studentId,projects,selectedProject,onSelect,onAddProject,onBack,onContinue}){
+ const [open,setOpen]=useState(false),[creating,setCreating]=useState(false),[draft,setDraft]=useState({name:"",description:"",deadline:""}),[error,setError]=useState("");
+ const active=projects.find(p=>p.name===selectedProject);
+ function addProject(e){e.preventDefault();if(!draft.name.trim()){setError("Enter a project name to continue.");return;}onAddProject({...draft,name:draft.name.trim()});setDraft({name:"",description:"",deadline:""});setCreating(false);setError("");}
+ return <div className="figma-project-page">
+  <header className="figma-nav"><div className="figma-nav-inner"><a className="figma-wordmark" href="#" onClick={e=>e.preventDefault()}>MELIORA</a><nav><a href="#" onClick={e=>e.preventDefault()}>Computers</a><a className="active" href="#" onClick={e=>e.preventDefault()}>Student Portal</a><a href="#" onClick={e=>e.preventDefault()}>Admin Portal</a><a href="#" onClick={e=>e.preventDefault()}>Help ↗</a></nav></div></header>
+  <main className="figma-booking-main">
+   <div className="figma-context"><span>STUDENT WORKSPACE</span><span>AI Lab&nbsp; / &nbsp;New reservation</span></div>
+   <div className="figma-progress" aria-label="Booking progress">{["Your details","Project","Workstation","Schedule","Review","Confirmed"].map((label,i)=><React.Fragment key={label}><div className={"figma-progress-step "+(i<1?"done":i===1?"current":"")}><span>{i===0?"✓":String(i+1).padStart(2,"0")}</span><b>{label}</b></div>{i<5&&<i className="figma-progress-line"/>}</React.Fragment>)}</div>
+   <div className="figma-section-kicker">PREMIUM AI WORKSTATIONS</div>
+   <h1 className="figma-page-title">Select Your Project</h1>
+   <p className="figma-student-line">{studentName} / {studentId}</p>
+   <div className="figma-project-grid">
+    <section className="figma-project-panel">
+     <div className="figma-card-kicker">01 / PICK UP WHERE YOU LEFT OFF</div><h2>Select Existing Project</h2><p className="figma-card-copy">Your registered projects, all in one place.</p>
+     <label className="figma-field-label" htmlFor="registered-project"> {projects.length} REGISTERED PROJECT{projects.length===1?"":"S"} · OPEN THE SELECTOR</label>
+     <label className="figma-select-label" htmlFor="registered-project">Select Project</label>
+     <div className="figma-select-wrap"><select id="registered-project" value={selectedProject} onChange={e=>onSelect(e.target.value)}><option value="">Choose a registered project</option>{projects.map(p=><option key={p.name} value={p.name}>{p.name}</option>)}</select><span>⌄</span></div>
+     {active&&<div className="figma-selected-summary"><b>{active.name}</b><span>{active.description||"Registered project"}</span></div>}
+     {!projects.length&&<p className="figma-empty-hint">No registered projects are linked to this USN yet. Create a project on the right to continue.</p>}
+    </section>
+    <section className="figma-new-panel">
+     <div className="figma-card-kicker">02 / START SOMETHING NEW</div><h2>Create New Project</h2><p className="figma-card-copy">A new idea deserves a powerful place to begin.</p>
+     {!creating?<><div className="figma-invitation"><strong>From possibility<br/>to your next breakthrough.</strong><span>Add your project details and set a deadline to get started.</span></div><p className="figma-card-copy figma-register-copy">Register once. Book whenever you need to build.</p><button className="figma-dark-button" onClick={()=>setCreating(true)}>Add Project <span>↗</span></button></>:<form className="figma-create-form" onSubmit={addProject}><label>Project name *</label><input autoFocus value={draft.name} onChange={e=>setDraft(p=>({...p,name:e.target.value}))} placeholder="Enter your project name" required/><label>Project description</label><textarea rows="2" value={draft.description} onChange={e=>setDraft(p=>({...p,description:e.target.value}))} placeholder="What are you building?"/><label>Project deadline</label><input type="date" min={today} value={draft.deadline} onChange={e=>setDraft(p=>({...p,deadline:e.target.value}))}/>{error&&<p className="figma-form-error">{error}</p>}<div className="figma-create-actions"><button type="button" className="figma-light-button" onClick={()=>{setCreating(false);setError("")}}>Cancel</button><button className="figma-dark-button" type="submit">Save Project <span>↗</span></button></div></form>}
+    </section>
+   </div>
+   <div className="figma-guidance"><b>A project connects every session to a bigger goal.</b><span>Choose a registered project, or add a new one before continuing to your workstation.</span></div>
+   <footer className="figma-booking-actions"><button className="figma-light-button" onClick={onBack}>← Back</button><span>Select a project to proceed.</span><button className="figma-dark-button" disabled={!selectedProject} onClick={onContinue}>Continue <span>→</span></button></footer>
+  </main>
+ </div>;
+}
+
 function App(){
  const [isAdmin,setIsAdmin]=useState(false),[admin,setAdmin]=useState(read("lab_admin",null)),[page,setPage]=useState("Landing"),[pcs,setPcs]=useState(()=>readArray("lab_pcs",initialPCs)),[maintenanceReports,setMaintenanceReports]=useState(()=>readArray("lab_maintenance_reports",[])),[pcDraft,setPcDraft]=useState({name:"",os:"Windows 11",specs:"16 GB RAM"}),[issueDraft,setIssueDraft]=useState({pc:"AI Lab PC 01",type:"Hardware",description:"",severity:"Can still be used"}),[bookings,setBookings]=useState(()=>readArray("lab_bookings",starter)),[waiting,setWaiting]=useState(()=>readArray("lab_wait",initialWait).map((item,index)=>({...item,joined:item?.joined||`99:${String(index).padStart(2,"0")}`,deadline:item?.deadline||"9999-12-31"}))),[reports,setReports]=useState(()=>readArray("lab_reports",[])),[maxHours,setMaxHours]=useState(()=>read("lab_max_hours",2)),[notice,setNotice]=useState("");
  const [login,setLogin]=useState({email:"",password:""}),[loginError,setLoginError]=useState("");
@@ -51,8 +84,8 @@ function App(){
   const matches=records.filter(b=>b.studentId===cleanUsn || (b.members||"").toUpperCase().includes(cleanUsn) || (b.members||"").split(",").some(member=>{const value=member.trim().toLowerCase();return value===cleanName.toLowerCase()||value===firstName;}));
   const unique=[...new Map(matches.filter(b=>b.project).map(b=>[b.project,{name:b.project,description:b.description||"",deadline:b.deadline||""}])).values()];
   setStudentProjects(unique);
-  if(unique.length===1){setForm(p=>({...p,project:unique[0].name,description:unique[0].description,deadline:unique[0].deadline>=today?unique[0].deadline:""}));setBookingStep(3);}
-  else {setForm(p=>({...p,project:"",description:"",deadline:""}));setBookingStep(2);}
+  setForm(p=>({...p,project:"",description:"",deadline:""}));
+  setBookingStep(2);
   setNotice("");
  }
  function chooseProject(project){
@@ -85,6 +118,7 @@ function App(){
  const nav=isAdmin?adminNav:studentNav;
  if(page==="Landing")return <Landing onStudent={()=>{setIsAdmin(false);setPage("Overview");}} onAdmin={()=>setPage("Admin login")}/>;
  if(!isAdmin&&page==="Admin login")return <Login login={login} setLogin={setLogin} onSubmit={loginAdmin} error={loginError} back={()=>setPage("Landing")}/>;
+ if(page==="Book a PC"&&bookingStep===2)return <ProjectSelectionScreen studentName={form.student} studentId={form.studentId} projects={studentProjects} selectedProject={form.project} onSelect={name=>{const p=studentProjects.find(x=>x.name===name);setForm(s=>({...s,project:name,description:p?.description||"",deadline:p?.deadline>=today?p.deadline:""}));}} onAddProject={p=>{setStudentProjects(items=>[...items,p]);setForm(s=>({...s,project:p.name,description:p.description||"",deadline:p.deadline||""}));}} onBack={()=>setBookingStep(1)} onContinue={()=>setBookingStep(3)}/>;
  return <div className="app"><aside className="sidebar"><div className="brand"><div className="brand-icon">M</div><div><b>Meliora</b><small>AI LAB RESOURCE PORTAL</small></div></div><div className="role-pill"><span className={isAdmin?"admin-dot":"student-dot"}/>{isAdmin?"ADMIN WORKSPACE":"STUDENT WORKSPACE"}</div><div className="nav-label">MENU</div><nav>{nav.map(([name,icon])=><button key={name} className={page===name?"nav active":"nav"} onClick={()=>{setPage(name);setNotice("");if(name==="Book a PC")setBookingStep(1)}}><i>{icon}</i>{name}{name==="Waiting list"&&waiting.length>0&&<em>{waiting.length}</em>}</button>)}</nav><div className="side-bottom">{!isAdmin?<button className="admin-entry" onClick={()=>{setIsAdmin(false);setPage("Landing");setNotice("")}}><span>⌂</span><div><b>Back to homepage</b><small>Return to the Meliora home page</small></div><strong>→</strong></button>:<div className="admin-profile"><div className="avatar admin-avatar">AD</div><div><b>Lab Administrator</b><small>{admin?.email}</small></div></div>}<div className="sidebar-foot">MELIORA · LAB RESOURCE PORTAL</div></div></aside>
  <main className="main"><header className="topbar"><div><span className="crumb">AI LAB</span><span className="slash">/</span><b>{page.toUpperCase()}</b></div><div className="top-right"><span className="system-status"><i/>System demo</span>{isAdmin?<><span className="top-user">Administrator</span><button className="logout" onClick={logout}>Sign out ↗</button></>:<><span className="top-user">{studentIdentity.student||"Student"}</span><div className="avatar">{studentIdentity.student?studentIdentity.student.split(" ").map(x=>x[0]).join("").slice(0,2):"ST"}</div></>}</div></header>
  <div className="content">{notice&&<div className="notice"><span>ⓘ</span>{notice}<button onClick={()=>setNotice("")}>×</button></div>}
