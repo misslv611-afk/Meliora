@@ -59,7 +59,7 @@ const NODE_ROUTES = {
   "386:932": "studentDetails", "386:933": "bookings",
   "386:942": "home", "386:946": "studentDetails",
   "386:960": "bookings", "386:970": "history",
-  "542:5223": "report", "542:5230": "report",
+  "542:5223": "report", "542:5230": "myReports",
   "568:4431": "bookings", "568:4433": "qr", "568:4435": "history",
   "568:4439": "home",
   "386:1264": "bookings", "688:5120": "waiting", "688:5121": "waiting",
