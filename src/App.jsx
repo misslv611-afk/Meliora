@@ -84,12 +84,18 @@ const OVERLAYS = {
   "466:6508": { title: "Enter details", body: "Complete the required information to continue." },
 };
 
-const FIELD_NODES = new Set(["386:1603","386:1604","386:1605","688:4951","688:4956"]);
+const FIELD_NODES = new Set(["386:1603","386:1604","386:1605","688:4951","688:4956","386:1727","386:1733","386:1735","386:1953"]);
+const PROJECT_NODES = { "386:1662": "StudyMate", "386:1665": "EcoLens" };
+const PC_NODES = { "386:1787": "PC-01", "386:1793": "PC-02" };
+const DATE_NODES = { "386:1909": "2026-11-23", "386:1911": "2026-11-24", "386:1913": "2026-11-25", "386:1915": "2026-11-26", "386:1917": "2026-11-27", "386:1919": "2026-11-28", "386:1921": "2026-11-29", "386:1923": "2026-11-30" };
+const TIME_NODES = { "386:1935": "13:00", "386:1938": "10:00", "386:1941": "14:00" };
+const DURATION_NODES = { "386:1946": "1 hour", "386:1948": "1.5 hours", "386:1950": "2 hours" };
+const SPECIAL_NODES = new Set([...Object.keys(PROJECT_NODES), ...Object.keys(PC_NODES), ...Object.keys(DATE_NODES), ...Object.keys(TIME_NODES), ...Object.keys(DURATION_NODES)]);
 function getNodeId(element, boundary) {
   let current = element;
   while (current && current !== boundary) {
     const id = current.getAttribute?.("data-node-id");
-    if (id && (NODE_ROUTES[id] || OVERLAYS[id] || FIELD_NODES.has(id))) return id;
+    if (id && (NODE_ROUTES[id] || OVERLAYS[id] || FIELD_NODES.has(id) || SPECIAL_NODES.has(id))) return id;
     current = current.parentElement;
   }
   return "";
@@ -148,15 +154,31 @@ export default function App() {
     const route = NODE_ROUTES[nodeId];
     if (FIELD_NODES.has(nodeId)) {
       event.preventDefault();
-      setOverlay({ title: "Student details", body: "Enter your name, USN and department to continue.", id: "student-form" });
+      if (["386:1727","386:1733","386:1735"].includes(nodeId)) {
+        setOverlay({ title: "Project details", body: "Add the information for your new project.", id: "project-form" });
+      } else if (nodeId === "386:1953") {
+        setOverlay({ title: "Session purpose", body: "Describe what you plan to work on during this session.", id: "purpose-form" });
+      } else {
+        setOverlay({ title: "Student details", body: "Enter your name, USN and department to continue.", id: "student-form" });
+      }
       return;
     }
+    if (PROJECT_NODES[nodeId]) { event.preventDefault(); setProject(PROJECT_NODES[nodeId]); setNotice("Project selected: " + PROJECT_NODES[nodeId]); return; }
+    if (PC_NODES[nodeId]) { event.preventDefault(); setBooking((b) => ({ ...b, pc: PC_NODES[nodeId] })); setNotice("Workstation selected: " + PC_NODES[nodeId]); return; }
+    if (DATE_NODES[nodeId]) { event.preventDefault(); setBooking((b) => ({ ...b, date: DATE_NODES[nodeId] })); setNotice("Date selected: " + DATE_NODES[nodeId]); return; }
+    if (TIME_NODES[nodeId]) { event.preventDefault(); setBooking((b) => ({ ...b, time: TIME_NODES[nodeId] })); setNotice("Start time selected: " + TIME_NODES[nodeId]); return; }
+    if (DURATION_NODES[nodeId]) { event.preventDefault(); setBooking((b) => ({ ...b, duration: DURATION_NODES[nodeId] })); setNotice("Duration selected: " + DURATION_NODES[nodeId]); return; }
     if (OVERLAYS[nodeId]) {
       event.preventDefault();
       openOverlay(nodeId);
       return;
     }
     if (route) {
+      if (nodeId === "386:1619" && (!student.name.trim() || !student.usn.trim())) {
+        event.preventDefault();
+        setOverlay({ title: "Student details required", body: "Enter your full name and USN before continuing.", id: "student-form" });
+        return;
+      }
       if (nodeId === "386:2044") {
         event.preventDefault();
         finishBooking();
