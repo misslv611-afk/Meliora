@@ -74,6 +74,18 @@ const NODE_ROUTES = {
   "466:10795": "adminPcs", "466:5428": "adminPcs",
 };
 
+const OVERLAY_TRIGGERS = {
+  "568:6320": "386:4117", "568:6326": "386:4071",
+  "568:6616": "386:4117", "568:6622": "386:4071",
+  "568:6912": "386:4117", "568:6918": "386:4071",
+  "568:6934": "542:3422", "568:6940": "386:4071",
+  "568:3793": "386:4071", "568:3799": "386:4117", "568:3805": "568:3744",
+  "568:3843": "386:4071", "568:3849": "386:4117", "568:3855": "568:3744",
+  "568:3893": "386:4071", "568:3899": "386:4117", "568:3905": "568:3744",
+  "568:3943": "386:4071", "568:3949": "386:4117", "568:3955": "568:3744",
+  "568:3993": "386:4071", "568:3999": "386:4117", "568:4005": "568:3744",
+  "568:4043": "386:4071", "568:4049": "386:4117", "568:4055": "568:3744",
+};
 const OVERLAYS = {
   "466:8040": { title: "Help & support", body: "Contact the AI Lab administrator for assistance with your reservation or workstation." },
   "466:8332": { title: "Student details", body: "Your student profile is used to associate reservations with your USN." },
@@ -96,7 +108,7 @@ function getNodeId(element, boundary) {
   let current = element;
   while (current && current !== boundary) {
     const id = current.getAttribute?.("data-node-id");
-    if (id && (NODE_ROUTES[id] || OVERLAYS[id] || FIELD_NODES.has(id) || SPECIAL_NODES.has(id))) return id;
+    if (id && (NODE_ROUTES[id] || OVERLAYS[id] || OVERLAY_TRIGGERS[id] || FIELD_NODES.has(id) || SPECIAL_NODES.has(id))) return id;
     current = current.parentElement;
   }
   return "";
@@ -171,6 +183,11 @@ export default function App() {
     if (DATE_NODES[nodeId]) { event.preventDefault(); setBooking((b) => ({ ...b, date: DATE_NODES[nodeId] })); setNotice("Date selected: " + DATE_NODES[nodeId]); return; }
     if (TIME_NODES[nodeId]) { event.preventDefault(); setBooking((b) => ({ ...b, time: TIME_NODES[nodeId] })); setNotice("Start time selected: " + TIME_NODES[nodeId]); return; }
     if (DURATION_NODES[nodeId]) { event.preventDefault(); setBooking((b) => ({ ...b, duration: DURATION_NODES[nodeId] })); setNotice("Duration selected: " + DURATION_NODES[nodeId]); return; }
+    if (OVERLAY_TRIGGERS[nodeId]) {
+      event.preventDefault();
+      openOverlay(OVERLAY_TRIGGERS[nodeId]);
+      return;
+    }
     if (OVERLAYS[nodeId]) {
       event.preventDefault();
       openOverlay(nodeId);
@@ -266,6 +283,7 @@ export default function App() {
               {overlay.id === "purpose-form" && <button className="meliora-primary" onClick={() => setOverlay(null)}>Save purpose</button>}
               {overlay.id === "386:4071" && <button className="meliora-primary" onClick={() => setOverlay(null)}>Done</button>}
               {overlay.id === "386:4117" && <button className="meliora-primary" onClick={() => setOverlay(null)}>Close QR preview</button>}
+              {overlay.id === "568:3744" && <button className="meliora-primary" onClick={() => { setSavedBookings((items) => items.map((item, index) => index === 0 ? { ...item, status: "Cancelled" } : item)); setOverlay(null); setNotice("The latest reservation was cancelled in this browser."); }}>Confirm cancellation</button>}
             </div>
           </section>
         </div>
