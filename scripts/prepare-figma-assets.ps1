@@ -37,10 +37,14 @@ foreach ($file in $files) {
         $rewritten++
     }
 
-    # Figma appends component documentation after the generated React source.
-    # It is useful in the design notes, but is not valid TSX.
-    $marker = $content.IndexOf("`nComponent descriptions:")
-    if ($marker -ge 0) { $content = $content.Substring(0, $marker).TrimEnd() + "`n" }
+    # Figma appends explanatory notes after the React component. They are not valid TSX.
+    $markers = @("`nSUPER CRITICAL:", "`nComponent descriptions:")
+    $cut = -1
+    foreach ($markerText in $markers) {
+        $index = $content.IndexOf($markerText)
+        if ($index -ge 0 -and ($cut -lt 0 -or $index -lt $cut)) { $cut = $index }
+    }
+    if ($cut -ge 0) { $content = $content.Substring(0, $cut).TrimEnd() + "`n" }
 
     Set-Content -LiteralPath $file.FullName -Value $content -Encoding utf8
 }
