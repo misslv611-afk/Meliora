@@ -111,6 +111,8 @@ const NODE_ROUTES = {
 const ACTION_NODES = new Set(["688:3620","688:5073","688:5091"]);
 const OVERLAY_TRIGGERS = {
   "618:4923": "542:3422", "618:4947": "542:3422", "618:4953": "542:3422",
+  "386:1623": "466:8332", "386:1690": "466:8332", "386:1753": "466:8332", "386:1819": "466:8332",
+  "466:10830": "466:10369",
   "568:6320": "386:4117", "568:6326": "386:4071",
   "568:5863": "386:4071", "568:5871": "386:4071", "568:5879": "386:4071",
   "568:5887": "386:4071", "568:5903": "386:4071",
@@ -135,7 +137,8 @@ const OVERLAYS = {
   "466:6508": { title: "Enter details", body: "Complete the required information to continue." },
 };
 
-const FIELD_NODES = new Set(["386:1603","386:1604","386:1605","688:4951","688:4956","386:1727","386:1733","386:1735","386:1953"]);
+const FIELD_NODES = new Set(["386:1603","386:1604","386:1605","688:4951","688:4956","688:4961","688:4966","386:1727","386:1733","386:1735","386:1953"]);
+const CLEAR_NODES = new Set(["688:4948","688:4953","688:4958","688:4963"]);
 const PROJECT_NODES = { "386:1662": "StudyMate", "386:1665": "EcoLens" };
 const PC_NODES = { "386:1787": "PC-01", "386:1793": "PC-02" };
 const DATE_NODES = { "386:1909": "2026-11-23", "386:1911": "2026-11-24", "386:1913": "2026-11-25", "386:1915": "2026-11-26", "386:1917": "2026-11-27", "386:1919": "2026-11-28", "386:1921": "2026-11-29", "386:1923": "2026-11-30" };
@@ -146,7 +149,7 @@ function getNodeId(element, boundary) {
   let current = element;
   while (current && current !== boundary) {
     const id = current.getAttribute?.("data-node-id");
-    if (id && (NODE_ROUTES[id] || OVERLAYS[id] || OVERLAY_TRIGGERS[id] || FIELD_NODES.has(id) || SPECIAL_NODES.has(id) || ACTION_NODES.has(id))) return id;
+    if (id && (NODE_ROUTES[id] || OVERLAYS[id] || OVERLAY_TRIGGERS[id] || FIELD_NODES.has(id) || CLEAR_NODES.has(id) || SPECIAL_NODES.has(id) || ACTION_NODES.has(id))) return id;
     current = current.parentElement;
   }
   return "";
@@ -205,6 +208,13 @@ export default function App() {
     const root = event.currentTarget;
     const nodeId = getNodeId(event.target, root);
     const route = NODE_ROUTES[nodeId];
+    if (CLEAR_NODES.has(nodeId)) {
+      event.preventDefault();
+      if (nodeId === "688:4948" || nodeId === "688:4958") setStudent((s) => ({ ...s, name: "" }));
+      if (nodeId === "688:4953" || nodeId === "688:4963") setStudent((s) => ({ ...s, usn: "" }));
+      setNotice("Student field cleared.");
+      return;
+    }
     if (ACTION_NODES.has(nodeId)) {
       event.preventDefault();
       if (nodeId === "688:3620") setNotice("Waiting-list request removed.");
@@ -224,7 +234,13 @@ export default function App() {
       return;
     }
     if (PROJECT_NODES[nodeId]) { event.preventDefault(); setProject(PROJECT_NODES[nodeId]); setNotice("Project selected: " + PROJECT_NODES[nodeId]); return; }
-    if (PC_NODES[nodeId]) { event.preventDefault(); setBooking((b) => ({ ...b, pc: PC_NODES[nodeId] })); setNotice("Workstation selected: " + PC_NODES[nodeId]); return; }
+    if (PC_NODES[nodeId]) {
+      event.preventDefault();
+      if (nodeId === "386:1793") { setNotice("PC-02 is currently in use. Choose another available workstation or a future slot."); return; }
+      setBooking((b) => ({ ...b, pc: PC_NODES[nodeId] }));
+      setNotice("Workstation selected: " + PC_NODES[nodeId]);
+      return;
+    }
     if (DATE_NODES[nodeId]) { event.preventDefault(); setBooking((b) => ({ ...b, date: DATE_NODES[nodeId] })); setNotice("Date selected: " + DATE_NODES[nodeId]); return; }
     if (TIME_NODES[nodeId]) { event.preventDefault(); setBooking((b) => ({ ...b, time: TIME_NODES[nodeId] })); setNotice("Start time selected: " + TIME_NODES[nodeId]); return; }
     if (DURATION_NODES[nodeId]) { event.preventDefault(); setBooking((b) => ({ ...b, duration: DURATION_NODES[nodeId] })); setNotice("Duration selected: " + DURATION_NODES[nodeId]); return; }
@@ -261,7 +277,8 @@ export default function App() {
     if (/my bookings|view all bookings/.test(text)) return navigate("bookings");
     if (/qr access|booking qr codes|session qr/.test(text)) return navigate("qr");
     if (/session history/.test(text)) return navigate("history");
-    if (/submit a report|report a pc issue|my reports/.test(text)) return navigate("report");
+    if (/my reports/.test(text)) return navigate("myReports");
+    if (/submit a report|report a pc issue/.test(text)) return navigate("report");
     if (/dashboard|overview/.test(text)) return navigate("dashboard");
     if (/admin bookings|review requests|booking requests/.test(text)) return navigate("adminBookings");
     if (/booking management/.test(text)) return navigate("adminBookingManagement");
