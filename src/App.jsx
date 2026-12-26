@@ -16,6 +16,7 @@ import AdminPcManagement from "./figma/admin-pc-management.tsx";
 import StudentSubmitReport from "./figma/student-submit-report.tsx";
 import StudentQrCodes from "./figma/student-qr.tsx";
 import StudentSessionHistory from "./figma/student-history.tsx";
+import StudentWaitingList from "./figma/student-waiting-list.tsx";
 import "./figma-runtime.css";
 
 const SCREENS = {
@@ -31,6 +32,7 @@ const SCREENS = {
   bookings: MyBookings,
   qr: StudentQrCodes,
   history: StudentSessionHistory,
+  waiting: StudentWaitingList,
   report: StudentSubmitReport,
   admin: AdminDashboard,
   adminBookings: AdminBookings,
@@ -48,7 +50,7 @@ const NODE_ROUTES = {
   "542:5223": "report", "542:5230": "report",
   "568:4431": "bookings", "568:4433": "qr", "568:4435": "history",
   "568:4437": "history", "568:4439": "home",
-  "386:1264": "bookings",
+  "386:1264": "bookings", "688:5120": "waiting", "688:5121": "waiting",
   // Booking journey
   "386:1619": "project", "457:896": "dashboard",
   "386:1680": "manualProject", "386:1685": "studentDetails",
@@ -65,7 +67,10 @@ const NODE_ROUTES = {
   "568:6946": "bookings", "568:6959": "dashboard",
   "568:6965": "studentDetails", "568:6971": "bookings",
   "568:6977": "qr", "568:6983": "history", "568:6989": "report",
+  "688:5033": "dashboard", "688:5035": "bookings", "688:5037": "history",
+  "688:5097": "dashboard", "688:5103": "bookings", "688:5109": "pc",
   "568:7663": "studentDetails", "568:7670": "dashboard", "568:7676": "bookings",
+  "688:5080": "pc",
   "542:2823": "dashboard", "542:2824": "studentDetails",
   "542:2825": "bookings", "542:2836": "dashboard", "542:2839": "report",
   // Admin navigation
@@ -74,6 +79,7 @@ const NODE_ROUTES = {
   "466:10795": "adminPcs", "466:5428": "adminPcs",
 };
 
+const ACTION_NODES = new Set(["688:3620","688:5073","688:5091"]);
 const OVERLAY_TRIGGERS = {
   "568:6320": "386:4117", "568:6326": "386:4071",
   "568:6616": "386:4117", "568:6622": "386:4071",
@@ -108,7 +114,7 @@ function getNodeId(element, boundary) {
   let current = element;
   while (current && current !== boundary) {
     const id = current.getAttribute?.("data-node-id");
-    if (id && (NODE_ROUTES[id] || OVERLAYS[id] || OVERLAY_TRIGGERS[id] || FIELD_NODES.has(id) || SPECIAL_NODES.has(id))) return id;
+    if (id && (NODE_ROUTES[id] || OVERLAYS[id] || OVERLAY_TRIGGERS[id] || FIELD_NODES.has(id) || SPECIAL_NODES.has(id) || ACTION_NODES.has(id))) return id;
     current = current.parentElement;
   }
   return "";
@@ -167,6 +173,13 @@ export default function App() {
     const root = event.currentTarget;
     const nodeId = getNodeId(event.target, root);
     const route = NODE_ROUTES[nodeId];
+    if (ACTION_NODES.has(nodeId)) {
+      event.preventDefault();
+      if (nodeId === "688:3620") setNotice("Waiting-list request removed.");
+      if (nodeId === "688:5073") setNotice("Your session request has been added to the waiting list.");
+      if (nodeId === "688:5091") setNotice("Availability preview updated.");
+      return;
+    }
     if (FIELD_NODES.has(nodeId)) {
       event.preventDefault();
       if (["386:1727","386:1733","386:1735"].includes(nodeId)) {
@@ -235,7 +248,7 @@ export default function App() {
     schedule: "Date and time", summary: "Booking summary", confirmation: "Booking confirmed",
     bookings: "My bookings", qr: "QR access", history: "Session history",
     report: "Submit a report", admin: "Admin dashboard",
-    adminBookings: "Admin bookings", adminPcs: "PC management",
+    adminBookings: "Admin bookings", adminPcs: "PC management", waiting: "Waiting list",
   }[screen] || "Meliora"), [screen]);
 
   return (
