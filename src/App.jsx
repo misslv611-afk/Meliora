@@ -17,6 +17,8 @@ import AdminWaitingList from "./figma/admin-waiting-list.tsx";
 import AdminBookingManagement from "./figma/admin-booking-management.tsx";
 import AdminPcOverview from "./figma/admin-pc-overview.tsx";
 import AdminReports from "./figma/admin-reports.tsx";
+import AdminLabManagement from "./figma/admin-lab-management.tsx";
+import StudentReportDetails from "./figma/student-report-details.tsx";
 import StudentSubmitReport from "./figma/student-submit-report.tsx";
 import StudentQrCodes from "./figma/student-qr.tsx";
 import StudentSessionHistory from "./figma/student-history.tsx";
@@ -49,6 +51,8 @@ const SCREENS = {
   adminBookingManagement: AdminBookingManagement,
   adminPcOverview: AdminPcOverview,
   adminReports: AdminReports,
+  adminLabManagement: AdminLabManagement,
+  reportDetails: StudentReportDetails,
 };
 
 const NODE_ROUTES = {
@@ -97,6 +101,9 @@ const NODE_ROUTES = {
   "466:10795": "adminPcOverview", "466:5428": "adminPcs",
   "568:2217": "adminBookings", "568:2223": "adminPcs",
   "542:5237": "adminReports", "542:4278": "admin",
+  "542:4033": "reportDetails", "568:5895": "reportDetails",
+  "618:4920": "adminLabManagement", "618:4944": "adminLabManagement", "618:4950": "adminLabManagement",
+  "466:7417": "admin", "466:7420": "home", "466:9167": "adminPcOverview",
   "466:7399": "admin", "466:7402": "home",
 };
 
@@ -104,7 +111,7 @@ const ACTION_NODES = new Set(["688:3620","688:5073","688:5091"]);
 const OVERLAY_TRIGGERS = {
   "568:6320": "386:4117", "568:6326": "386:4071",
   "568:5863": "386:4071", "568:5871": "386:4071", "568:5879": "386:4071",
-  "568:5887": "386:4071", "568:5895": "542:2796", "568:5903": "386:4071",
+  "568:5887": "386:4071", "568:5903": "386:4071",
   "568:6616": "386:4117", "568:6622": "386:4071",
   "568:6912": "386:4117", "568:6918": "386:4071",
   "568:6934": "542:3422", "568:6940": "386:4071",
@@ -281,6 +288,7 @@ export default function App() {
     adminBookings: "Admin bookings", adminPcs: "PC management", waiting: "Waiting list",
     adminWaiting: "Admin waiting list", adminBookingManagement: "Admin booking management",
     adminPcOverview: "PC inventory overview", adminReports: "Reports and complaints",
+    adminLabManagement: "Lab management", reportDetails: "Report details",
   }[screen] || "Meliora"), [screen]);
 
   return (
