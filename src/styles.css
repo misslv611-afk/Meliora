@@ -19,3 +19,62 @@
 .add-pc-form{padding:20px;margin-bottom:25px}.add-pc-form h2{margin-bottom:17px}.pc-add-action{display:flex;align-items:end}.pc-add-action button{width:100%}.maintenance-list{padding:0 20px}.maintenance-item{padding:19px 0;border-bottom:1px solid #edf0f5}.maintenance-item:last-child{border-bottom:0}.maintenance-item-head{display:flex;justify-content:space-between;align-items:flex-start;gap:15px}.maintenance-item h3{font:700 13px Manrope;color:#29334a;margin:7px 0}.maintenance-item p{font-size:10px;color:#8993a5;margin:6px 0}.maintenance-item .actions{margin-top:12px}.maintenance-item .actions button{padding:8px 11px;font-size:9px;border-radius:6px}
 .tag.under-maintenance,.tag.maintenance-required{background:#fff1e7;color:#c47a32}.tag.unavailable{background:#f0f1f4;color:#7e8796}.tag.available{background:#e7f7ef;color:#3e9b72}
 @media(max-width:760px){.landing-page{padding:0 20px}.landing-nav{height:72px}.landing-tag{display:none}.landing-main{padding:38px 0 20px}.landing-copy{margin-bottom:25px}.landing-copy h1{letter-spacing:-1.5px}.portal-grid{grid-template-columns:1fr;gap:13px}.portal-card{min-height:225px;padding:22px}.landing-footer{flex-direction:column;line-height:1.5}.add-pc-form .two-col{grid-template-columns:1fr}.pc-add-action{align-items:stretch}}
+
+
+/* Figma-aligned project selection screen */
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400&family=DM+Serif+Display&family=Inter:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+.figma-project-page{min-height:100vh;background:#fff;color:#20232a;font-family:Inter,Arial,sans-serif}
+.figma-nav{height:88px;background:#f4f5f7}
+.figma-nav-inner{height:88px;max-width:1328px;margin:auto;padding:0 24px;border-bottom:1px solid #20232a;display:flex;align-items:center;justify-content:space-between}
+.figma-wordmark{font:300 32px/1 'Cormorant Garamond',serif;letter-spacing:.5px;color:#20232a;text-decoration:none}
+.figma-nav nav{height:100%;display:flex;align-items:center;gap:40px}
+.figma-nav nav a{height:100%;display:flex;align-items:center;position:relative;color:#20232a;text-decoration:none;font:600 14px Manrope}
+.figma-nav nav a.active:after{content:"";position:absolute;bottom:20px;left:0;right:0;height:2px;background:#20232a}
+.figma-booking-main{max-width:1440px;margin:auto;padding:22px 5.55% 40px}
+.figma-context{display:flex;justify-content:space-between;align-items:center;font-size:11px;letter-spacing:1.5px;font-weight:600;margin-bottom:24px}
+.figma-context span+span{font-size:12px;font-weight:400;letter-spacing:0}
+.figma-progress{min-height:68px;padding:0 24px;background:#f4f5f7;border-radius:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:34px}
+.figma-progress-step{display:flex;align-items:center;gap:12px;white-space:nowrap}
+.figma-progress-step>span{width:28px;height:28px;border-radius:50%;border:1px solid #aeb3bb;display:grid;place-items:center;font-size:11px}
+.figma-progress-step b{font-size:13px;font-weight:500}
+.figma-progress-step.done>span{background:#20232a;color:#fff;border-color:#20232a}
+.figma-progress-step.current>span{background:#20232a;color:white;border-color:#20232a}
+.figma-progress-line{height:1px;min-width:10px;flex:1;background:#bfc2c8}
+.figma-section-kicker,.figma-card-kicker,.figma-field-label{font-size:11px;letter-spacing:1.5px;font-weight:600}
+.figma-page-title{font:400 40px/1.2 'DM Serif Display',serif;margin:8px 0 8px}
+.figma-student-line{font-size:16px;margin:0 0 28px}
+.figma-project-grid{display:grid;grid-template-columns:1fr 1fr;gap:32px}
+.figma-project-panel,.figma-new-panel{min-height:456px;border:1px solid #d9cbef;border-radius:12px;padding:27px 30px;background:#fff}
+.figma-project-panel h2,.figma-new-panel h2{font:400 26px/1.3 'DM Serif Display',serif;margin:20px 0 6px}
+.figma-card-copy{font-size:14px;line-height:22px;margin:0 0 34px}
+.figma-field-label{display:block;margin-bottom:24px}
+.figma-select-label,.figma-create-form label{display:block;font-size:14px;font-weight:500;margin-bottom:10px}
+.figma-select-wrap{position:relative}
+.figma-select-wrap select{width:100%;height:48px;padding:0 44px 0 15px;border:1px solid #d9cbef;border-radius:12px;background:white;color:#20232a;appearance:none;font:14px Inter}
+.figma-select-wrap>span{position:absolute;right:17px;top:10px;font-size:23px;pointer-events:none}
+.figma-selected-summary{margin-top:18px;padding:14px;border-radius:8px;background:#f4f5f7;display:grid;gap:5px;font-size:13px}
+.figma-selected-summary span,.figma-empty-hint{font-size:12px;color:#606773;line-height:1.6}
+.figma-empty-hint{margin-top:24px}
+.figma-new-panel{background:#d9cbef;border:0}
+.figma-new-panel .figma-card-copy{margin-bottom:0}
+.figma-invitation{height:154px;margin-top:30px;padding:20px 24px;background:white;border-radius:12px;display:flex;flex-direction:column;justify-content:space-between}
+.figma-invitation strong{font:400 26px/1.3 'DM Serif Display',serif}
+.figma-invitation span{font-size:14px;line-height:22px}
+.figma-register-copy{margin:22px 0 16px!important}
+.figma-dark-button,.figma-light-button{height:56px;min-width:180px;padding:0 24px;border:1px solid #20232a;border-radius:2px;display:inline-flex;align-items:center;justify-content:space-between;gap:24px;font:600 14px Manrope;cursor:pointer}
+.figma-dark-button{background:#20232a;color:#fff}
+.figma-dark-button:disabled{opacity:.4;cursor:not-allowed}
+.figma-light-button{background:#c5e2f5;color:#20232a}
+.figma-guidance{margin-top:24px;padding:14px 24px;background:#c5e2f5;border-radius:12px;display:flex;flex-direction:column;gap:5px}
+.figma-guidance b{font-size:14px;font-weight:500}
+.figma-guidance span{font-size:12px}
+.figma-booking-actions{display:flex;align-items:center;gap:24px;margin-top:24px}
+.figma-booking-actions>span{flex:1;font-size:13px}
+.figma-create-form{margin-top:20px;display:grid;gap:8px}
+.figma-create-form label{margin:3px 0}
+.figma-create-form input,.figma-create-form textarea{width:100%;border:1px solid #c9bddb;border-radius:7px;padding:10px 12px;background:#fff;font:13px Inter;color:#20232a}
+.figma-create-actions{display:flex;gap:10px;margin-top:8px}
+.figma-create-actions button{min-width:0;flex:1;height:46px;padding:0 14px}
+.figma-form-error{color:#9d3030;font-size:12px}
+@media(max-width:900px){.figma-booking-main{padding:20px 24px}.figma-progress{overflow-x:auto;justify-content:flex-start}.figma-progress-step{gap:7px}.figma-progress-line{min-width:20px}.figma-project-grid{gap:16px}.figma-project-panel,.figma-new-panel{padding:22px}}
+@media(max-width:650px){.figma-nav-inner{padding:0 18px}.figma-nav nav{gap:12px}.figma-nav nav a{font-size:10px}.figma-nav nav a:first-child,.figma-nav nav a:last-child{display:none}.figma-wordmark{font-size:27px}.figma-booking-main{padding:18px 16px}.figma-context{font-size:9px}.figma-context span+span{font-size:10px}.figma-project-grid{grid-template-columns:1fr}.figma-project-panel,.figma-new-panel{min-height:0;padding:22px}.figma-page-title{font-size:34px}.figma-student-line{font-size:13px}.figma-booking-actions{flex-wrap:wrap;gap:10px}.figma-booking-actions>span{order:3;flex-basis:100%}.figma-booking-actions button{flex:1;min-width:0}.figma-progress{padding:12px;min-height:62px}.figma-progress-step b{font-size:11px}}
