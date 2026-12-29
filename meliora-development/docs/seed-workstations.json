@@ -1,0 +1,7 @@
+{
+  "slug": "workstations",
+  "documents": [
+    { "data": { "code": "PC-01", "lab": "AI Laboratory", "specifications": "Intel Core i7 · 16 GB · RTX 3060", "status": "available" } },
+    { "data": { "code": "PC-02", "lab": "AI Laboratory", "specifications": "Intel Core i5 · 16 GB · 512 GB SSD", "status": "available" } }
+  ]
+}

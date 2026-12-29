@@ -1,0 +1,8 @@
+{
+  "installOn": [
+    "meliora-development/package.json",
+    "meliora-development/pnpm-lock.yaml",
+    "meliora-development/pnpm-workspace.yaml"
+  ],
+  "restartOn": ["meliora-development/next.config.ts"]
+}

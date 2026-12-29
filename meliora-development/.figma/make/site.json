@@ -1,0 +1,10 @@
+{
+  "description": "A lab PC booking portal for students to reserve available computers and manage bookings, with admin tools for reviewing requests, managing PCs, and tracking maintenance.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
