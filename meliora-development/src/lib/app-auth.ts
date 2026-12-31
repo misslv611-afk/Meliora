@@ -21,14 +21,12 @@ export function createAppAuth(collection: 'users') {
       const { user, token } = await (await getLabPayload()).login({ collection, data: { email, password }, overrideAccess: false })
       if (!token || user?.role !== role) return null
       const cookieStore = await cookies()
-      const embedded = process.env.NODE_ENV !== 'production' && process.env.FIGMA_PUBLIC_URL?.startsWith('https://') === true
-      cookieStore.set(cookieName, token, { httpOnly: true, secure: embedded || process.env.NODE_ENV === 'production', sameSite: embedded ? 'none' : 'lax', partitioned: embedded, path: '/', ...(remember ? { maxAge: 7 * 86_400 } : {}) })
+      cookieStore.set(cookieName, token, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', ...(remember ? { maxAge: 7 * 86_400 } : {}) })
       return user
     },
     async logout() {
       const cookieStore = await cookies()
-      const embedded = process.env.NODE_ENV !== 'production' && process.env.FIGMA_PUBLIC_URL?.startsWith('https://') === true
-      cookieStore.set(cookieName, '', { path: '/', maxAge: 0, httpOnly: true, secure: embedded || process.env.NODE_ENV === 'production', sameSite: embedded ? 'none' : 'lax', partitioned: embedded })
+      cookieStore.set(cookieName, '', { path: '/', maxAge: 0, httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax' })
     },
   }
 }

@@ -167,6 +167,11 @@ export interface Config {
     'lab-bookings': LabBooking;
     'lab-reports': LabReport;
     'lab-waiting': LabWaiting;
+    'lab-sessions': LabSession;
+    'lab-maintenance': LabMaintenance;
+    'lab-notifications': LabNotification;
+    'lab-appropriate-use': LabAppropriateUse;
+    'lab-audit': LabAudit;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -185,6 +190,11 @@ export interface Config {
     'lab-bookings': LabBookingsSelect<false> | LabBookingsSelect<true>;
     'lab-reports': LabReportsSelect<false> | LabReportsSelect<true>;
     'lab-waiting': LabWaitingSelect<false> | LabWaitingSelect<true>;
+    'lab-sessions': LabSessionsSelect<false> | LabSessionsSelect<true>;
+    'lab-maintenance': LabMaintenanceSelect<false> | LabMaintenanceSelect<true>;
+    'lab-notifications': LabNotificationsSelect<false> | LabNotificationsSelect<true>;
+    'lab-appropriate-use': LabAppropriateUseSelect<false> | LabAppropriateUseSelect<true>;
+    'lab-audit': LabAuditSelect<false> | LabAuditSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -192,7 +202,7 @@ export interface Config {
     'payload-llm-instructions': PayloadLlmInstructionsSelect<false> | PayloadLlmInstructionsSelect<true>;
   };
   db: {
-    defaultIDType: string;
+    defaultIDType: number;
   };
   fallbackLocale: ('false' | 'none' | 'null') | false | null | 'en' | 'en'[];
   globals: {};
@@ -252,32 +262,56 @@ export interface UserAuthOperations {
  * via the `definition` "admins".
  */
 export interface Admin {
-  id: string;
-  figmaHandle?: string | null;
-  figmaImageUrl?: string | null;
-  userGroups?: string[] | null;
-  makePermission?: ('view' | 'edit') | null;
-  email?: string | null;
+  id: number;
   createdBy?:
     | ({
         relationTo: 'admins';
-        value: string | Admin;
+        value: number | Admin;
       } | null)
     | ({
         relationTo: 'users';
-        value: string | User;
+        value: number | User;
       } | null);
   updatedBy?:
     | ({
         relationTo: 'admins';
-        value: string | Admin;
+        value: number | Admin;
       } | null)
     | ({
         relationTo: 'users';
-        value: string | User;
+        value: number | User;
       } | null);
   updatedAt: string;
   createdAt: string;
+  email: string;
+  resetPasswordToken?: string | null;
+  resetPasswordExpiration?: string | null;
+  salt?: string | null;
+  hash?: string | null;
+  resetPasswordRequestedAt?: string | null;
+  loginAttempts?: number | null;
+  lockUntil?: string | null;
+  sessions?:
+    | {
+        id: string;
+        createdAt?: string | null;
+        expiresAt: string;
+        refreshCount?: number | null;
+        refreshedAt?: string | null;
+        label?: string | null;
+        type?: string | null;
+        metadata?:
+          | {
+              [k: string]: unknown;
+            }
+          | unknown[]
+          | string
+          | number
+          | boolean
+          | null;
+      }[]
+    | null;
+  password?: string | null;
   collection: 'admins';
 }
 /**
@@ -285,27 +319,27 @@ export interface Admin {
  * via the `definition` "users".
  */
 export interface User {
-  id: string;
+  id: number;
   name: string;
   usn?: string | null;
   role: 'student' | 'operator';
   createdBy?:
     | ({
         relationTo: 'admins';
-        value: string | Admin;
+        value: number | Admin;
       } | null)
     | ({
         relationTo: 'users';
-        value: string | User;
+        value: number | User;
       } | null);
   updatedBy?:
     | ({
         relationTo: 'admins';
-        value: string | Admin;
+        value: number | Admin;
       } | null)
     | ({
         relationTo: 'users';
-        value: string | User;
+        value: number | User;
       } | null);
   updatedAt: string;
   createdAt: string;
@@ -345,29 +379,27 @@ export interface User {
  * via the `definition` "media".
  */
 export interface Media {
-  id: string;
+  id: number;
   alt: string;
-  _h_folders?: (string | null) | Folder;
-  _h_tags?: (string | Tag)[] | null;
-  prefix?: string | null;
-  _objectKey?: string | null;
+  _h_folders?: (number | null) | Folder;
+  _h_tags?: (number | Tag)[] | null;
   createdBy?:
     | ({
         relationTo: 'admins';
-        value: string | Admin;
+        value: number | Admin;
       } | null)
     | ({
         relationTo: 'users';
-        value: string | User;
+        value: number | User;
       } | null);
   updatedBy?:
     | ({
         relationTo: 'admins';
-        value: string | Admin;
+        value: number | Admin;
       } | null)
     | ({
         relationTo: 'users';
-        value: string | User;
+        value: number | User;
       } | null);
   updatedAt: string;
   createdAt: string;
@@ -399,26 +431,26 @@ export interface Media {
  * via the `definition` "folders".
  */
 export interface Folder {
-  id: string;
-  _h_folders?: (string | null) | Folder;
+  id: number;
+  _h_folders?: (number | null) | Folder;
   name: string;
   createdBy?:
     | ({
         relationTo: 'admins';
-        value: string | Admin;
+        value: number | Admin;
       } | null)
     | ({
         relationTo: 'users';
-        value: string | User;
+        value: number | User;
       } | null);
   updatedBy?:
     | ({
         relationTo: 'admins';
-        value: string | Admin;
+        value: number | Admin;
       } | null)
     | ({
         relationTo: 'users';
-        value: string | User;
+        value: number | User;
       } | null);
   updatedAt: string;
   createdAt: string;
@@ -430,26 +462,26 @@ export interface Folder {
  * via the `definition` "tags".
  */
 export interface Tag {
-  id: string;
-  _h_tags?: (string | null) | Tag;
+  id: number;
+  _h_tags?: (number | null) | Tag;
   name: string;
   createdBy?:
     | ({
         relationTo: 'admins';
-        value: string | Admin;
+        value: number | Admin;
       } | null)
     | ({
         relationTo: 'users';
-        value: string | User;
+        value: number | User;
       } | null);
   updatedBy?:
     | ({
         relationTo: 'admins';
-        value: string | Admin;
+        value: number | Admin;
       } | null)
     | ({
         relationTo: 'users';
-        value: string | User;
+        value: number | User;
       } | null);
   updatedAt: string;
   createdAt: string;
@@ -461,7 +493,7 @@ export interface Tag {
  * via the `definition` "workstations".
  */
 export interface Workstation {
-  id: string;
+  id: number;
   code: string;
   lab: string;
   specifications: string;
@@ -469,20 +501,20 @@ export interface Workstation {
   createdBy?:
     | ({
         relationTo: 'admins';
-        value: string | Admin;
+        value: number | Admin;
       } | null)
     | ({
         relationTo: 'users';
-        value: string | User;
+        value: number | User;
       } | null);
   updatedBy?:
     | ({
         relationTo: 'admins';
-        value: string | Admin;
+        value: number | Admin;
       } | null)
     | ({
         relationTo: 'users';
-        value: string | User;
+        value: number | User;
       } | null);
   updatedAt: string;
   createdAt: string;
@@ -492,8 +524,8 @@ export interface Workstation {
  * via the `definition` "lab-projects".
  */
 export interface LabProject {
-  id: string;
-  owner: string | User;
+  id: number;
+  owner: number | User;
   title: string;
   category?: ('Computer Vision' | 'Machine Learning' | 'Natural Language Processing' | 'Data Science' | 'Other') | null;
   description: string;
@@ -501,20 +533,20 @@ export interface LabProject {
   createdBy?:
     | ({
         relationTo: 'admins';
-        value: string | Admin;
+        value: number | Admin;
       } | null)
     | ({
         relationTo: 'users';
-        value: string | User;
+        value: number | User;
       } | null);
   updatedBy?:
     | ({
         relationTo: 'admins';
-        value: string | Admin;
+        value: number | Admin;
       } | null)
     | ({
         relationTo: 'users';
-        value: string | User;
+        value: number | User;
       } | null);
   updatedAt: string;
   createdAt: string;
@@ -524,10 +556,10 @@ export interface LabProject {
  * via the `definition` "lab-bookings".
  */
 export interface LabBooking {
-  id: string;
-  owner: string | User;
-  workstation: string | Workstation;
-  project: string | LabProject;
+  id: number;
+  owner: number | User;
+  workstation: number | Workstation;
+  project: number | LabProject;
   reference: string;
   slotKey: string;
   day: string;
@@ -540,20 +572,20 @@ export interface LabBooking {
   createdBy?:
     | ({
         relationTo: 'admins';
-        value: string | Admin;
+        value: number | Admin;
       } | null)
     | ({
         relationTo: 'users';
-        value: string | User;
+        value: number | User;
       } | null);
   updatedBy?:
     | ({
         relationTo: 'admins';
-        value: string | Admin;
+        value: number | Admin;
       } | null)
     | ({
         relationTo: 'users';
-        value: string | User;
+        value: number | User;
       } | null);
   updatedAt: string;
   createdAt: string;
@@ -563,9 +595,9 @@ export interface LabBooking {
  * via the `definition` "lab-reports".
  */
 export interface LabReport {
-  id: string;
-  owner: string | User;
-  workstation?: (string | null) | Workstation;
+  id: number;
+  owner: number | User;
+  workstation?: (number | null) | Workstation;
   title: string;
   description: string;
   category: 'hardware' | 'software' | 'qr' | 'other';
@@ -575,20 +607,20 @@ export interface LabReport {
   createdBy?:
     | ({
         relationTo: 'admins';
-        value: string | Admin;
+        value: number | Admin;
       } | null)
     | ({
         relationTo: 'users';
-        value: string | User;
+        value: number | User;
       } | null);
   updatedBy?:
     | ({
         relationTo: 'admins';
-        value: string | Admin;
+        value: number | Admin;
       } | null)
     | ({
         relationTo: 'users';
-        value: string | User;
+        value: number | User;
       } | null);
   updatedAt: string;
   createdAt: string;
@@ -598,10 +630,10 @@ export interface LabReport {
  * via the `definition` "lab-waiting".
  */
 export interface LabWaiting {
-  id: string;
-  owner: string | User;
-  workstation: string | Workstation;
-  project: string | LabProject;
+  id: number;
+  owner: number | User;
+  workstation: number | Workstation;
+  project: number | LabProject;
   day: string;
   start: string;
   deadline: string;
@@ -610,20 +642,201 @@ export interface LabWaiting {
   createdBy?:
     | ({
         relationTo: 'admins';
-        value: string | Admin;
+        value: number | Admin;
       } | null)
     | ({
         relationTo: 'users';
-        value: string | User;
+        value: number | User;
       } | null);
   updatedBy?:
     | ({
         relationTo: 'admins';
-        value: string | Admin;
+        value: number | Admin;
       } | null)
     | ({
         relationTo: 'users';
-        value: string | User;
+        value: number | User;
+      } | null);
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "lab-sessions".
+ */
+export interface LabSession {
+  id: number;
+  booking: number | LabBooking;
+  owner: number | User;
+  workstation: number | Workstation;
+  reference: string;
+  checkInAt?: string | null;
+  checkOutAt?: string | null;
+  status: 'scheduled' | 'active' | 'completed' | 'aborted';
+  createdBy?:
+    | ({
+        relationTo: 'admins';
+        value: number | Admin;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null);
+  updatedBy?:
+    | ({
+        relationTo: 'admins';
+        value: number | Admin;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null);
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "lab-maintenance".
+ */
+export interface LabMaintenance {
+  id: number;
+  workstation: number | Workstation;
+  title: string;
+  description: string;
+  status: 'open' | 'in-progress' | 'resolved';
+  startedAt: string;
+  resolvedAt?: string | null;
+  createdBy?:
+    | ({
+        relationTo: 'admins';
+        value: number | Admin;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null);
+  updatedBy?:
+    | ({
+        relationTo: 'admins';
+        value: number | Admin;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null);
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "lab-notifications".
+ */
+export interface LabNotification {
+  id: number;
+  recipient: number | User;
+  title: string;
+  message: string;
+  type: 'info' | 'booking' | 'waiting' | 'maintenance' | 'report';
+  readAt?: string | null;
+  createdBy?:
+    | ({
+        relationTo: 'admins';
+        value: number | Admin;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null);
+  updatedBy?:
+    | ({
+        relationTo: 'admins';
+        value: number | Admin;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null);
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "lab-appropriate-use".
+ */
+export interface LabAppropriateUse {
+  id: number;
+  booking?: (number | null) | LabBooking;
+  owner?: (number | null) | User;
+  workstation?: (number | null) | Workstation;
+  title: string;
+  description: string;
+  severity: 'low' | 'medium' | 'high';
+  status: 'open' | 'investigating' | 'resolved';
+  createdBy?:
+    | ({
+        relationTo: 'admins';
+        value: number | Admin;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null);
+  updatedBy?:
+    | ({
+        relationTo: 'admins';
+        value: number | Admin;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null);
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "lab-audit".
+ */
+export interface LabAudit {
+  id: number;
+  actor?:
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null)
+    | ({
+        relationTo: 'admins';
+        value: number | Admin;
+      } | null);
+  action: string;
+  resource: string;
+  resourceId: string;
+  details?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  createdBy?:
+    | ({
+        relationTo: 'admins';
+        value: number | Admin;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null);
+  updatedBy?:
+    | ({
+        relationTo: 'admins';
+        value: number | Admin;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
       } | null);
   updatedAt: string;
   createdAt: string;
@@ -633,7 +846,7 @@ export interface LabWaiting {
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
-  id: string;
+  id: number;
   key: string;
   data:
     | {
@@ -650,57 +863,77 @@ export interface PayloadKv {
  * via the `definition` "payload-locked-documents".
  */
 export interface PayloadLockedDocument {
-  id: string;
+  id: number;
   document?:
     | ({
         relationTo: 'admins';
-        value: string | Admin;
+        value: number | Admin;
       } | null)
     | ({
         relationTo: 'media';
-        value: string | Media;
+        value: number | Media;
       } | null)
     | ({
         relationTo: 'folders';
-        value: string | Folder;
+        value: number | Folder;
       } | null)
     | ({
         relationTo: 'tags';
-        value: string | Tag;
+        value: number | Tag;
       } | null)
     | ({
         relationTo: 'users';
-        value: string | User;
+        value: number | User;
       } | null)
     | ({
         relationTo: 'workstations';
-        value: string | Workstation;
+        value: number | Workstation;
       } | null)
     | ({
         relationTo: 'lab-projects';
-        value: string | LabProject;
+        value: number | LabProject;
       } | null)
     | ({
         relationTo: 'lab-bookings';
-        value: string | LabBooking;
+        value: number | LabBooking;
       } | null)
     | ({
         relationTo: 'lab-reports';
-        value: string | LabReport;
+        value: number | LabReport;
       } | null)
     | ({
         relationTo: 'lab-waiting';
-        value: string | LabWaiting;
+        value: number | LabWaiting;
+      } | null)
+    | ({
+        relationTo: 'lab-sessions';
+        value: number | LabSession;
+      } | null)
+    | ({
+        relationTo: 'lab-maintenance';
+        value: number | LabMaintenance;
+      } | null)
+    | ({
+        relationTo: 'lab-notifications';
+        value: number | LabNotification;
+      } | null)
+    | ({
+        relationTo: 'lab-appropriate-use';
+        value: number | LabAppropriateUse;
+      } | null)
+    | ({
+        relationTo: 'lab-audit';
+        value: number | LabAudit;
       } | null);
   globalSlug?: string | null;
   user:
     | {
         relationTo: 'admins';
-        value: string | Admin;
+        value: number | Admin;
       }
     | {
         relationTo: 'users';
-        value: string | User;
+        value: number | User;
       };
   updatedAt: string;
   createdAt: string;
@@ -710,15 +943,15 @@ export interface PayloadLockedDocument {
  * via the `definition` "payload-preferences".
  */
 export interface PayloadPreference {
-  id: string;
+  id: number;
   user:
     | {
         relationTo: 'admins';
-        value: string | Admin;
+        value: number | Admin;
       }
     | {
         relationTo: 'users';
-        value: string | User;
+        value: number | User;
       };
   key?: string | null;
   value?:
@@ -738,7 +971,7 @@ export interface PayloadPreference {
  * via the `definition` "payload-migrations".
  */
 export interface PayloadMigration {
-  id: string;
+  id: number;
   name?: string | null;
   batch?: number | null;
   updatedAt: string;
@@ -758,20 +991,20 @@ export interface PayloadLlmInstruction {
   createdBy?:
     | ({
         relationTo: 'admins';
-        value: string | Admin;
+        value: number | Admin;
       } | null)
     | ({
         relationTo: 'users';
-        value: string | User;
+        value: number | User;
       } | null);
   updatedBy?:
     | ({
         relationTo: 'admins';
-        value: string | Admin;
+        value: number | Admin;
       } | null)
     | ({
         relationTo: 'users';
-        value: string | User;
+        value: number | User;
       } | null);
   updatedAt: string;
   createdAt: string;
@@ -781,15 +1014,30 @@ export interface PayloadLlmInstruction {
  * via the `definition` "admins_select".
  */
 export interface AdminsSelect<T extends boolean = true> {
-  figmaHandle?: T;
-  figmaImageUrl?: T;
-  userGroups?: T;
-  makePermission?: T;
-  email?: T;
   createdBy?: T;
   updatedBy?: T;
   updatedAt?: T;
   createdAt?: T;
+  email?: T;
+  resetPasswordToken?: T;
+  resetPasswordExpiration?: T;
+  salt?: T;
+  hash?: T;
+  resetPasswordRequestedAt?: T;
+  loginAttempts?: T;
+  lockUntil?: T;
+  sessions?:
+    | T
+    | {
+        id?: T;
+        createdAt?: T;
+        expiresAt?: T;
+        refreshCount?: T;
+        refreshedAt?: T;
+        label?: T;
+        type?: T;
+        metadata?: T;
+      };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -799,8 +1047,6 @@ export interface MediaSelect<T extends boolean = true> {
   alt?: T;
   _h_folders?: T;
   _h_tags?: T;
-  prefix?: T;
-  _objectKey?: T;
   createdBy?: T;
   updatedBy?: T;
   updatedAt?: T;
@@ -973,6 +1219,86 @@ export interface LabWaitingSelect<T extends boolean = true> {
   deadline?: T;
   status?: T;
   queueKey?: T;
+  createdBy?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "lab-sessions_select".
+ */
+export interface LabSessionsSelect<T extends boolean = true> {
+  booking?: T;
+  owner?: T;
+  workstation?: T;
+  reference?: T;
+  checkInAt?: T;
+  checkOutAt?: T;
+  status?: T;
+  createdBy?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "lab-maintenance_select".
+ */
+export interface LabMaintenanceSelect<T extends boolean = true> {
+  workstation?: T;
+  title?: T;
+  description?: T;
+  status?: T;
+  startedAt?: T;
+  resolvedAt?: T;
+  createdBy?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "lab-notifications_select".
+ */
+export interface LabNotificationsSelect<T extends boolean = true> {
+  recipient?: T;
+  title?: T;
+  message?: T;
+  type?: T;
+  readAt?: T;
+  createdBy?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "lab-appropriate-use_select".
+ */
+export interface LabAppropriateUseSelect<T extends boolean = true> {
+  booking?: T;
+  owner?: T;
+  workstation?: T;
+  title?: T;
+  description?: T;
+  severity?: T;
+  status?: T;
+  createdBy?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "lab-audit_select".
+ */
+export interface LabAuditSelect<T extends boolean = true> {
+  actor?: T;
+  action?: T;
+  resource?: T;
+  resourceId?: T;
+  details?: T;
   createdBy?: T;
   updatedBy?: T;
   updatedAt?: T;

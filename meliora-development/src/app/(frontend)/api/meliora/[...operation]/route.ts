@@ -1,4 +1,4 @@
-import { APIError, type Where } from 'payload'
+import { APIError, AuthenticationError, type Where } from 'payload'
 import QRCode from 'qrcode'
 import { getLabPayload, labAuth } from '@/lib/app-auth'
 import { bookingStates, categories, pcStates } from '@/collections/Meliora'
@@ -8,17 +8,28 @@ type Params = { params: Promise<{ operation: string[] }> }
 const respond = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'private, no-store' } })
 const fail = (error: string, status: number) => respond({ error }, status)
 const string = (value: unknown, max = 120) => typeof value === 'string' && value.trim().length <= max ? value.trim() : ''
+const relationID = (value: string) => {
+  if (!/^[1-9]\d*$/.test(value)) return null
+  const id = Number(value)
+  return Number.isSafeInteger(id) ? id : null
+}
 const access = { overrideAccess: false as const, depth: 0 }
 const write = { ...access, context: { melioraWrite: true } }
 const profile = (user: { id: string | number; name: string; usn?: string | null; role: string }) => ({ id: user.id, name: user.name, usn: user.usn, role: user.role })
 const bookingView = { reference: true, owner: true, workstation: true, project: true, day: true, start: true, minutes: true, status: true, purpose: true, type: true, reason: true } as const
-const publicError = (error: unknown) => error instanceof APIError && [400, 403, 404, 409].includes(error.status) ? fail(error.message, error.status) : fail('The laboratory service could not complete the request. Please try again.', 503)
+const publicError = (error: unknown) => {
+  if (error instanceof APIError && [400, 403, 404, 409].includes(error.status)) {
+    return fail(error.message, error.status)
+  }
+  console.error('Meliora API request failed', error)
+  return fail('The laboratory service could not complete the request. Please try again.', 503)
+}
 
 function appOrigin(request: Request) {
   const origin = request.headers.get('origin')
   if (request.headers.get('sec-fetch-site') === 'cross-site') return false
   if (!origin) return true
-  return [request.url, process.env.FIGMA_PUBLIC_URL, process.env.NEXT_PUBLIC_SITE_URL]
+  return [request.url, process.env.NEXT_PUBLIC_SITE_URL]
     .some((url) => { try { return url && new URL(url).origin === origin } catch { return false } }) ||
     request.headers.get('sec-fetch-site') === 'same-origin'
 }
@@ -54,6 +65,42 @@ export async function GET(request: Request, context: Params) {
     if (resource === 'reports' && !id) {
       const { docs } = await db.find({ ...access, collection: 'lab-reports', user, sort: '-createdAt', limit: 100 })
       return respond({ docs })
+    }
+    if (resource === 'maintenance') {
+      if (user.role !== 'operator') return fail('Administrator access is required.', 403)
+      const { docs } = await db.find({ ...access, collection: 'lab-maintenance', user, sort: '-createdAt', limit: 100 })
+      return respond({ docs })
+    }
+    if (resource === 'notifications' && !id) {
+      const { docs } = await db.find({ ...access, collection: 'lab-notifications', user, sort: '-createdAt', limit: 100, where: { recipient: { equals: user.id } } })
+      return respond({ docs })
+    }
+    if (resource === 'sessions' && !id) {
+      const conditions: Where[] = user.role === 'operator' ? [] : [{ owner: { equals: user.id } }]
+      const { docs } = await db.find({ ...access, collection: 'lab-sessions', user, sort: '-createdAt', limit: 100, where: conditions.length ? { and: conditions } : {} })
+      return respond({ docs })
+    }
+    if (resource === 'appropriate-use') {
+      if (user.role !== 'operator') return fail('Administrator access is required.', 403)
+      const { docs } = await db.find({ ...access, collection: 'lab-appropriate-use', user, sort: '-createdAt', limit: 100 })
+      return respond({ docs })
+    }
+    if (resource === 'audit' && !id) {
+      if (user.role !== 'operator') return fail('Administrator access is required.', 403)
+      const { docs } = await db.find({ ...access, collection: 'lab-audit', user, sort: '-createdAt', limit: 100 })
+      return respond({ docs })
+    }
+    if (resource === 'admin' && id === 'management') {
+      if (user.role !== 'operator') return fail('Administrator access is required.', 403)
+      const [users, workstations, bookings, reports, maintenance, waiting] = await Promise.all([
+        db.count({ collection: 'users', overrideAccess: true }),
+        db.find({ collection: 'workstations', overrideAccess: true, limit: 100, sort: 'code' }),
+        db.count({ collection: 'lab-bookings', overrideAccess: true }),
+        db.count({ collection: 'lab-reports', overrideAccess: true }),
+        db.count({ collection: 'lab-maintenance', overrideAccess: true, where: { status: { in: ['open', 'in-progress'] } } }),
+        db.count({ collection: 'lab-waiting', overrideAccess: true, where: { status: { in: ['waiting', 'offered'] } } }),
+      ])
+      return respond({ users: users.totalDocs, workstations: workstations.docs, bookings: bookings.totalDocs, reports: reports.totalDocs, maintenance: maintenance.totalDocs, waiting: waiting.totalDocs })
     }
     if (resource === 'waiting' && !id) {
       const staff = query.get('scope') === 'staff'
@@ -128,9 +175,20 @@ export async function POST(request: Request, context: Params) {
         if (role !== 'student' || password.length < 12 || !name || !/^[A-Z0-9-]{5,24}$/.test(usn)) return fail('Enter your name, a valid USN, and a password with at least 12 characters.', 400)
         try {
           await db.create({ ...access, collection: 'users', context: { melioraSignup: true }, data: { email, password, name, usn, role: 'student' } })
-        } catch { return fail('Could not create the account. If you already have one, sign in.', 400) }
+        } catch (error) {
+          if (error instanceof APIError && [400, 409].includes(error.status)) {
+            return fail('Could not create the account. If you already have one, sign in.', 400)
+          }
+          throw error
+        }
       }
-      const user = await labAuth.login(email, password, role, body.remember === true).catch(() => null)
+      let user
+      try {
+        user = await labAuth.login(email, password, role, body.remember === true)
+      } catch (error) {
+        if (error instanceof AuthenticationError) return fail('The email or password is incorrect for this portal.', 401)
+        throw error
+      }
       return user ? respond({ user: profile(user) }) : fail('The email or password is incorrect for this portal.', 401)
     }
     const user = await labAuth.currentUser()
@@ -144,8 +202,9 @@ export async function POST(request: Request, context: Params) {
     }
     if (resource === 'waiting' && !id && user.role === 'student') {
       const day = string(body.day, 10), start = string(body.start, 5), pc = string(body.pc, 160), project = string(body.project, 160)
-      if (!pc || !project || !validDay(day) || !starts.some((value) => value === start)) return fail('Choose a valid project, workstation, date, and time.', 400)
-      const doc = await db.create({ ...write, collection: 'lab-waiting', user, data: { day, start, owner: user.id, workstation: pc, project, deadline: '', queueKey: '', status: 'waiting' } })
+      const workstationID = relationID(pc), projectID = relationID(project)
+      if (!workstationID || !projectID || !validDay(day) || !starts.some((value) => value === start)) return fail('Choose a valid project, workstation, date, and time.', 400)
+      const doc = await db.create({ ...write, collection: 'lab-waiting', user, data: { day, start, owner: user.id, workstation: workstationID, project: projectID, deadline: '', queueKey: '', status: 'waiting' } })
       return respond({ doc }, 201)
     }
     if (resource === 'waiting' && id && (action === 'offer' || action === 'remove')) {
@@ -156,11 +215,12 @@ export async function POST(request: Request, context: Params) {
     if (resource === 'bookings' && !id && user.role === 'student') {
       const day = string(body.day, 10), start = string(body.start, 5), purpose = string(body.purpose, 1400)
       const pc = string(body.pc, 160), project = string(body.project, 160), minutes = body.minutes
-      if (!day || !start || !purpose || !pc || !project || typeof minutes !== 'number') return fail('Complete all booking details first.', 400)
+      const workstationID = relationID(pc), projectID = relationID(project)
+      if (!day || !start || !purpose || !workstationID || !projectID || typeof minutes !== 'number') return fail('Complete all booking details first.', 400)
       try {
         const doc = await db.create({
           ...write, user, collection: 'lab-bookings', select: bookingView,
-          data: { owner: user.id, day, start, minutes, purpose, workstation: pc, project, type: body.type === 'group' ? 'group' : 'individual', status: 'pending', slotKey: '', reference: '' },
+          data: { owner: user.id, day, start, minutes, purpose, workstation: workstationID, project: projectID, type: body.type === 'group' ? 'group' : 'individual', status: 'pending', slotKey: '', reference: '' },
         })
         return respond({ doc }, 201)
       } catch (error) {
@@ -184,6 +244,67 @@ export async function POST(request: Request, context: Params) {
       if (!doc || !['confirmed', 'active'].includes(doc.status) || doc.day !== labDate()) return fail('No valid session pass for today matches that code.', 404)
       return respond({ doc })
     }
+    if (resource === 'maintenance' && user.role === 'operator') {
+      const workstation = string(body.pc, 160)
+      const title = string(body.title, 120)
+      const description = string(body.description, 2000)
+      const status = (['open', 'in-progress', 'resolved'] as const).find((value) => value === body.status) ?? 'open'
+      const workstationID = relationID(workstation)
+      if (!workstationID || !title || !description) return fail('Choose a workstation and enter the maintenance title and description.', 400)
+      const workstationDoc = await db.findByID({ ...access, collection: 'workstations', id: workstationID, user })
+      const data = {
+        workstation: workstationDoc.id,
+        title,
+        description,
+        status,
+        startedAt: new Date().toISOString(),
+        ...(status === 'resolved' ? { resolvedAt: new Date().toISOString() } : {}),
+      }
+      const doc = id
+        ? await db.update({ ...write, collection: 'lab-maintenance', user, id, data })
+        : await db.create({ ...write, collection: 'lab-maintenance', user, data })
+      return respond({ doc }, id ? 200 : 201)
+    }
+    if (resource === 'notifications' && !id && user.role === 'operator') {
+      const recipient = string(body.recipient, 160)
+      const title = string(body.title, 120)
+      const message = string(body.message, 2000)
+      const type = (['info', 'booking', 'waiting', 'maintenance', 'report'] as const).find((value) => value === body.type)
+      const recipientID = relationID(recipient)
+      if (!recipientID || !title || !message || !type) return fail('Choose a student and enter a title, message, and valid notification type.', 400)
+      const target = await db.findByID({ collection: 'users', id: recipientID, overrideAccess: true })
+      if (target.role !== 'student') return fail('Notifications can only be sent to a student account.', 400)
+      const doc = await db.create({ ...write, collection: 'lab-notifications', user, data: { recipient: target.id, title, message, type } })
+      return respond({ doc }, 201)
+    }
+    if (resource === 'notifications' && id && action === 'read') {
+      const doc = await db.update({ ...write, collection: 'lab-notifications', user, id, data: { readAt: new Date().toISOString() } })
+      return respond({ doc })
+    }
+    if (resource === 'appropriate-use' && user.role === 'operator') {
+      const title = string(body.title, 120)
+      const description = string(body.description, 2000)
+      const severity = (['low', 'medium', 'high'] as const).find((value) => value === body.severity) ?? 'medium'
+      const status = (['open', 'investigating', 'resolved'] as const).find((value) => value === body.status) ?? 'open'
+      if (!title || !description) return fail('Enter a title and description.', 400)
+      const bookingID = body.booking ? relationID(string(body.booking, 160)) : undefined
+      const ownerID = body.owner ? relationID(string(body.owner, 160)) : undefined
+      const workstationID = body.pc ? relationID(string(body.pc, 160)) : undefined
+      if ((body.booking && !bookingID) || (body.owner && !ownerID) || (body.pc && !workstationID)) return fail('Related booking, student, or workstation ID is invalid.', 400)
+      const data = {
+        title,
+        description,
+        severity,
+        status,
+        ...(bookingID ? { booking: bookingID } : {}),
+        ...(ownerID ? { owner: ownerID } : {}),
+        ...(workstationID ? { workstation: workstationID } : {}),
+      }
+      const doc = id
+        ? await db.update({ ...write, collection: 'lab-appropriate-use', user, id, data })
+        : await db.create({ ...write, collection: 'lab-appropriate-use', user, data })
+      return respond({ doc }, id ? 200 : 201)
+    }
     if (resource === 'pcs' && !action && user.role === 'operator') {
       const code = string(body.code, 24).toUpperCase(), lab = string(body.lab, 80), specifications = string(body.specifications, 240)
       const status = pcStates.find((item) => item === body.status)
@@ -197,8 +318,10 @@ export async function POST(request: Request, context: Params) {
       const category = (['hardware', 'software', 'qr', 'other'] as const).find((value) => value === body.category)
       const priority = (['low', 'normal', 'high'] as const).find((value) => value === body.priority)
       if (!title || !description || !category || !priority) return fail('Fill in the required report details.', 400)
-      if (pc) await db.findByID({ ...access, collection: 'workstations', id: pc, user })
-      const doc = await db.create({ ...write, collection: 'lab-reports', user, data: { owner: user.id, title, description, category, priority, ...(pc ? { workstation: pc } : {}), status: 'submitted' } })
+      const workstationID = pc ? relationID(pc) : undefined
+      if (pc && !workstationID) return fail('Choose a valid workstation.', 400)
+      const workstation = workstationID ? await db.findByID({ ...access, collection: 'workstations', id: workstationID, user }) : undefined
+      const doc = await db.create({ ...write, collection: 'lab-reports', user, data: { owner: user.id, title, description, category, priority, ...(workstation ? { workstation: workstation.id } : {}), status: 'submitted' } })
       return respond({ doc }, 201)
     }
     if (resource === 'reports' && id && !action && user.role === 'operator') {

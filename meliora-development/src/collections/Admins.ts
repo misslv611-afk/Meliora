@@ -1,4 +1,5 @@
 import type { Access, CollectionConfig } from 'payload'
+import { auditHooks } from './Meliora'
 
 const isPayloadAdmin: Access = ({ req }) => req.user?.collection === 'admins'
 
@@ -14,6 +15,7 @@ export const Admins: CollectionConfig = {
     useAsTitle: 'email',
   },
   auth: true,
+  hooks: auditHooks('admins'),
   fields: [
     // Email added by default
     // Add more fields as needed

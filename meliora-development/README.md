@@ -1,44 +1,81 @@
-# MELIORA — AI Laboratory booking
+# MELIORA
 
-MELIORA is a responsive Next.js app built from the original Figma prototype. The original Figma file is not modified. The app uses Figma Make’s managed Payload backend for accounts, workstations, projects, reservations, waiting requests, and reports.
+MELIORA is a Next.js application backed by Payload CMS and PostgreSQL. The frontend provides student and operator workflows for laboratory workstations, projects, bookings, sessions, waiting lists, reports, notifications, and management.
 
-## Run the Next.js app
+## Local development
 
-The Next.js application is self-contained in `meliora-development/`. The repository root is the original Vite app and uses its own `package.json` and npm lockfile.
+Requirements: Node.js version allowed by `package.json`, pnpm 9 or later, and PostgreSQL 18 (or a compatible supported PostgreSQL release).
 
-1. Clone the feature branch and enter the Next.js folder:
-   ```sh
-   git clone --branch feature/meliora-figma-to-code https://github.com/misslv611-afk/Meliora.git
-   cd Meliora/meliora-development
-   ```
-2. Use Node.js 24.22.3 and pnpm 10.34.3, as specified in `.mise.toml`. Install dependencies with:
+1. Check out `feature/backend-database` and enter `meliora-development/`.
+2. Install dependencies:
    ```sh
    pnpm install --frozen-lockfile
    ```
-3. Run in a Figma Make project with its managed Payload backend connected. Make injects the required runtime configuration and credentials. A clone and `.env.example` alone do not provision a backend or enable a standalone self-hosted deployment. Do not copy platform-owned credentials into the repository.
-4. Make starts the preview automatically through the repository lifecycle scripts. In a Make-configured shell where no preview server is running, start the app with `pnpm dev`. The default port is 3000; Make sets `PORT` for its preview.
-5. Open `/` for the homepage, `/student/overview` for the student portal, `/staff/sign-in` for operators, or `/admin` for the separate Figma-managed CMS.
-6. From `meliora-development/`, run `pnpm exec tsc --noEmit` for TypeScript and `NODE_ENV=production pnpm build` for the production build in the managed environment. Use `figma make verify-deploy` in Make to validate the deployment artifacts.
+3. Create a local PostgreSQL role and database. Connect as a PostgreSQL administrator and run:
+   ```sql
+   CREATE ROLE meliora_app LOGIN;
+   \password meliora_app
+   CREATE DATABASE meliora_db OWNER meliora_app;
+   ```
+   `\password` prompts for the role password without putting it in shell history.
+4. Copy `.env.example` to `.env` and set `DATABASE_URL`, `PAYLOAD_SECRET`, and `NEXT_PUBLIC_SITE_URL`. Use a private, randomly generated `PAYLOAD_SECRET` with at least 32 characters. Keep `.env` out of version control.
+5. Create and apply a first schema migration:
+   ```sh
+   pnpm migration:create initial_schema
+   pnpm migration:up
+   ```
+   Check its status with `pnpm migration:status`. Review generated migration files before applying them to a persistent database. Do not enable Payload schema push in production.
+6. To provision the initial CMS administrator, inject `ALLOW_PAYLOAD_ADMIN_BOOTSTRAP=true`, `PAYLOAD_ADMIN_EMAIL`, and a unique `PAYLOAD_ADMIN_PASSWORD` (16-128 characters) from a local secret manager, then run `pnpm bootstrap-admin`. The script only works when the `admins` collection is empty; it has no default account or password. Remove the temporary variables after it succeeds. This account can provision operators in the CMS.
+7. Optionally add the example workstations to a development database:
+   ```powershell
+   $env:ALLOW_MELIORA_SEED = 'true'
+   pnpm seed
+   Remove-Item Env:ALLOW_MELIORA_SEED
+   ```
+   Seeding is rejected in production and skips workstation codes that already exist. Review `docs/seed-workstations.json` first.
+8. Start the app and check its database health:
+   ```sh
+   pnpm dev
+   ```
+   Open `http://localhost:3000/api/health`, then use `/`, `/student/overview`, `/staff/sign-in`, and `/admin`.
 
-The homepage and all student and staff page shells are prerendered. The browser fetches current records from `/api/meliora/*` on demand. Booking, inventory, and report changes do not require republishing. The repository contains the database schema and starter inventory, not a copy of the live database or user accounts.
+The health endpoint issues a database query, so a successful response verifies more than Payload configuration initialization. No mock data is substituted when the database is unavailable.
 
-## Accounts and starter inventory
+## Configuration and deployment
 
-- Students can sign up in the student portal with their name, USN, email, and a password of at least 12 characters. The profile preview before sign-in is tab-local, not an account. This build does not verify enrollment or email ownership.
-- Before staff testing, a trusted CMS editor should create an entry in **Users** with role **operator** and a securely exchanged password. There is no default operator login. Use that account at `/staff/sign-in`; it does not grant CMS access. Figma SSO is used separately for `/admin`.
-- The connected backend already has PC-01 and PC-02. For a fresh backend only, confirm these codes are absent, then run `pnpm exec payload createDocuments --input @docs/seed-workstations.json` in the managed environment. These starter workstations illustrate the flow; replace their specifications and availability with real lab information.
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `DATABASE_URL` | Yes | PostgreSQL connection URI used by Payload |
+| `PAYLOAD_SECRET` | Yes | Payload signing/encryption secret; minimum 32 characters |
+| `NEXT_PUBLIC_SITE_URL` | Yes for deployed environments | Public origin used for browser and server-action origin checks |
+| `ALLOW_MELIORA_SEED` | Only for a deliberate development seed run | Must equal `true`; ignored in production where seeding is rejected |
 
-## Booking and access
+Use separate PostgreSQL databases, credentials, and Payload secrets for development, staging, and production. Provide secrets through the deployment platform's secret manager, not a checked-in file or Next.js client configuration. The production process is `pnpm build` followed by `pnpm start`; apply reviewed migrations as a release step before serving traffic.
 
-1. A signed-in student creates or selects a project, picks a PC and time, then submits a booking request. The request holds that PC slot while pending. Booking times are displayed in India Standard Time.
-2. An operator approves or rejects the request in **Booking Requests**. Until approval, the student sees **Pending** and cannot download a QR pass. Rejection and eligible cancellation release the slot.
-3. Once confirmed, the student can open or download the PNG pass in **My Bookings**. Staff can verify a QR from **QR Verification**, then check the student in from **Booking Management**. Camera scanning requires the browser’s native QR detector, camera permission, and a secure context. Pasting the full scanned value works without camera support. Neither verifying nor viewing a QR unlocks a physical PC.
-4. Students can join or leave a waiting list for a preferred time. Position is calculated for that workstation and start time by project deadline, then joining time. Staff may offer the slot after it becomes available. An offer is not a reservation or a notification by email; students check their queue and submit a booking separately.
-5. Students can submit and follow up on reports. Operators can review reports, change PC state, and mark active sessions complete. PC records are kept for historical bookings; set a PC offline instead of deleting it.
+For backup and restore, see [docs/DATABASE_OPERATIONS.md](docs/DATABASE_OPERATIONS.md). API contracts and access rules are in [docs/BACKEND_API.md](docs/BACKEND_API.md).
 
-## Known limits
+## Data and accounts
 
-- The main student and operator journeys and several Figma overlays are implemented. The homepage is a responsive adaptation of Concept B. Full frame-by-frame visual parity and every prototype-only overlay or branch have not been verified.
-- Student Management lists students represented in bookings; it is not a complete student-account administration tool. There is no automated password reset, email notification, or physical PC access integration.
-- Scheduling uses four starts and constrained lengths rather than arbitrary start times. The existing unique PC/date/start key prevents duplicate holds; the allowed durations are bounded so distinct start windows do not overlap.
-- Before a live rollout, test operator provisioning, approvals and rejections, PNG download, camera scanning on the target devices, and check-in and completion inside the configured time windows. Tune inventory, booking hours, and operational policies for the actual lab.
+Payload collections define accounts, roles, workstations, projects, bookings, sessions, waiting requests, reports, maintenance, notifications, appropriate-use reports, and immutable audit records. Students can sign up with a name, USN, email, and password of at least 12 characters. Enrollment and email ownership are not externally verified.
+
+There is no default operator account. A trusted Payload administrator provisions operator accounts; their app role does not grant Payload CMS administrator access. Do not place administrator credentials in the seed file or source code.
+
+The database schema and example inventory are source-controlled; real student data and production inventory are not. Booking slots are constrained to the laboratory schedule. Unique database constraints protect workstation/time holds, and session records are created and checked out as part of the corresponding booking transaction lifecycle.
+
+## Known external dependencies
+
+- Production PostgreSQL provisioning, credentials, TLS/network policy, backup storage, and recovery testing are deployment responsibilities.
+- Email verification and delivery, password reset, camera QR support on client devices, and physical workstation access control are not implemented.
+- `@payloadcms/figma` remains for generated image/admin compatibility; backend initialization no longer calls `buildFigmaConfig()` or requires `FIGMA_EID`.
+
+## Validation commands
+
+```sh
+pnpm exec tsc --noEmit
+pnpm migration:status
+pnpm test:api
+pnpm test:integration
+pnpm build
+```
+
+`pnpm test:integration` writes data and must only target a disposable database; see [docs/TEST_RESULTS.md](docs/TEST_RESULTS.md) for its explicit opt-in and credentials. Database-dependent commands require a reachable PostgreSQL database and valid local environment variables. Do not interpret a skipped or blocked database command as a passing test.
