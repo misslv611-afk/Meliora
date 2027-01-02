@@ -21,13 +21,13 @@ export function Art({ src, alt, className = '', contain = false, priority = fals
 
 const tones = { dark: 'bg-ink text-white', blue: 'border border-ink bg-sky text-ink', lilac: 'border border-ink bg-lilac text-ink', glass: 'border border-ink/25 bg-white/60 text-ink backdrop-blur-sm', gradient: 'bg-[linear-gradient(160deg,#d9cbef,#c5e2f5)] text-ink' }
 
-export function Action({ children, href, onClick, tone = 'dark', type = 'button', className = '', disabled = false, diagonal = false, arrow = true }: {
-  children: ReactNode; href?: string; onClick?: () => void; tone?: keyof typeof tones; type?: 'button' | 'submit'; className?: string; disabled?: boolean; diagonal?: boolean; arrow?: boolean
+export function Action({ children, href, onClick, tone = 'dark', type = 'button', form, className = '', disabled = false, diagonal = false, arrow = true }: {
+  children: ReactNode; href?: string; onClick?: () => void; tone?: keyof typeof tones; type?: 'button' | 'submit'; form?: string; className?: string; disabled?: boolean; diagonal?: boolean; arrow?: boolean
 }) {
   const classes = `inline-flex min-h-14 items-center justify-between gap-3 rounded-[2px] px-6 text-left font-label text-sm leading-5 font-semibold disabled:cursor-not-allowed disabled:opacity-55 ${tones[tone]} ${className}`
   const content = <><span>{children}</span>{arrow && (diagonal ? <span aria-hidden="true" className="text-2xl font-normal">↗</span> : <span className="grid size-6 shrink-0 place-items-center"><Asset file={tone === 'dark' ? icons.whiteArrow : icons.arrow} /></span>)}</>
   if (href) return href.startsWith('#') ? <a className={classes} href={href}>{content}</a> : <Link className={classes} href={href}>{content}</Link>
-  return <button type={type} className={classes} onClick={onClick} disabled={disabled}>{content}</button>
+  return <button type={type} form={form} className={classes} onClick={onClick} disabled={disabled}>{content}</button>
 }
 
 export function Field({ label, hint, onClear, className = '', ...props }: InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string; onClear?: () => void }) {

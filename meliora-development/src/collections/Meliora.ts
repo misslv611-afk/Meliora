@@ -1,9 +1,9 @@
 import { APIError, type Access, type CollectionConfig, type FieldAccess } from 'payload'
 import { labDate, slotAllows, slotTime, validDay } from '@/lib/lab-schedule'
+import { projectActions, projectCategories, projectStates, type ProjectState } from '@/lib/lab-projects'
 
 export const pcStates = ['available', 'maintenance', 'offline'] as const
 export const bookingStates = ['pending', 'confirmed', 'active', 'completed', 'cancelled', 'rejected'] as const
-export const categories = ['Computer Vision', 'Machine Learning', 'Natural Language Processing', 'Data Science', 'Other'] as const
 const deny = () => false
 const cms: Access = ({ req }) => req.user?.collection === 'admins'
 const operator: Access = ({ req }) => req.user?.collection === 'users' && req.user.role === 'operator'
@@ -14,6 +14,15 @@ const trusted: Access = ({ req }) => req.user?.collection === 'users' && req.con
 const formOnly: FieldAccess = ({ req }) => req.context?.melioraWrite === true
 const roleWrite: FieldAccess = ({ req }) => req.user?.collection === 'admins'
 const profile: Access = ({ req }) => req.user?.collection === 'users' ? { id: { equals: req.user.id } } : false
+const manageProjects: Access = (args) => trusted(args) && operator(args)
+const projectStatusWrite: FieldAccess = ({ req }) => req.context?.melioraWrite === true && req.user?.collection === 'users' && req.user.role === 'operator'
+export const sharedProjects = { projectStatus: { equals: 'active' } } as const
+const readProject: Access = (args) => {
+  if (args.req.context?.melioraProjectCatalog === true) return sharedProjects
+  const ids = args.req.context?.melioraBookingProjectIDs
+  if (args.req.user?.collection === 'users' && Array.isArray(ids) && ids.length) return { id: { in: ids } }
+  return privateRead(args)
+}
 
 export const Users: CollectionConfig = {
   slug: 'users',
@@ -42,14 +51,26 @@ export const Workstations: CollectionConfig = {
 export const Projects: CollectionConfig = {
   slug: 'lab-projects',
   admin: { useAsTitle: 'title', hidden: true },
-  access: { read: privateRead, create: trusted, update: deny, delete: deny },
-  hooks: { beforeValidate: [({ req, data, operation }) => operation === 'create' ? { ...data, owner: req.user?.id } : data] },
+  access: { read: readProject, create: trusted, update: manageProjects, delete: deny },
+  hooks: { beforeValidate: [({ req, data, operation, originalDoc }) => {
+    if (!data) return data
+    if (operation === 'create') {
+      return { ...data, owner: req.user?.id, projectStatus: req.user?.collection === 'users' && req.user.role === 'operator' ? 'approved' : 'pending' }
+    }
+    // Legacy projects have no review record. Treat them as pending, never as public.
+    const previous: ProjectState = originalDoc?.projectStatus ?? 'pending'
+    if ('projectStatus' in data && !projectActions[previous]?.some(({ status }) => status === data.projectStatus)) {
+      throw new APIError('This project cannot make that status change. Refresh and try again.', 409)
+    }
+    return data
+  }] },
   fields: [
     { name: 'owner', type: 'relationship', relationTo: 'users', required: true, index: true, access: { create: formOnly, update: deny } },
     { name: 'title', type: 'text', required: true, maxLength: 120 },
-    { name: 'category', type: 'select', options: [...categories], defaultValue: 'Other' },
+    { name: 'category', type: 'select', options: [...projectCategories], defaultValue: 'Other' },
     { name: 'description', type: 'textarea', required: true, maxLength: 1400 },
     { name: 'deadline', type: 'text', required: true, maxLength: 10 },
+    { name: 'projectStatus', type: 'select', options: [...projectStates], index: true, access: { create: formOnly, update: projectStatusWrite } },
   ],
 }
 
@@ -66,9 +87,10 @@ export const Bookings: CollectionConfig = {
         if (typeof day !== 'string' || !validDay(day) || typeof start !== 'string' || typeof minutes !== 'number' || !slotAllows(start, minutes) || slotTime(day, start).getTime() <= Date.now()) throw new APIError('Choose an available future session.', 400)
         const [pc, entry] = await Promise.all([
           req.payload.findByID({ collection: 'workstations', id: workstation, req, user: req.user, overrideAccess: false }),
-          req.payload.findByID({ collection: 'lab-projects', id: project, req, user: req.user, overrideAccess: false }),
+          req.payload.findByID({ collection: 'lab-projects', id: project, req, user: req.user, overrideAccess: false, disableErrors: true, depth: 0, context: { melioraProjectCatalog: true }, select: { projectStatus: true } }),
         ])
-        if (pc.status !== 'available' || !entry) throw new APIError('This workstation or project is unavailable.', 409)
+        if (entry?.projectStatus !== 'active') throw new APIError('This project is no longer available. Go back and choose an active project.', 404)
+        if (pc.status !== 'available') throw new APIError('This workstation is unavailable.', 409)
         const reference = `MEL-${labDate().slice(0, 4)}-${crypto.randomUUID().toUpperCase()}`
         return { ...data, owner: req.user.id, reference, slotKey: `${pc.id}|${day}|${start}`, status: 'pending' }
       }

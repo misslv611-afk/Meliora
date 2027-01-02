@@ -7,12 +7,13 @@ import { dateLabel, durationLabel, endTime, labDate } from '@/lib/lab-schedule'
 import { lab, labelStatus, referenceLabel, studentName, useLab, workstationName, type Account, type Booking, type PC, type Report, type Waiting } from './client'
 import { Action, Art, Asset, Dialog, Field, icons } from './ui'
 import { AccountForm, BookingFields, ErrorLine, Pill, QRDialog, eyebrow, selectClass } from './student'
+import ProjectManagement from './staff-projects'
 
-type View = 'sign-in' | 'dashboard' | 'requests' | 'bookings' | 'pcs' | 'inventory' | 'maintenance' | 'sessions' | 'reports' | 'waiting' | 'students' | 'settings' | 'availability' | 'verification'
-const headings: Record<View, string> = { 'sign-in': 'Welcome Back, Admin', dashboard: 'Admin Dashboard', requests: 'Booking Requests', bookings: 'Booking Management', pcs: 'PC Management', inventory: 'PC inventory', maintenance: 'Maintenance & Reports', sessions: 'Session Reports & Lab Usage', reports: 'Reports & Complaints', waiting: 'Waiting List Management', students: 'Student Management', settings: 'Admin Settings', availability: 'PC availability', verification: 'QR Verification' }
+type View = 'sign-in' | 'dashboard' | 'requests' | 'bookings' | 'projects' | 'pcs' | 'inventory' | 'maintenance' | 'sessions' | 'reports' | 'waiting' | 'students' | 'settings' | 'availability' | 'verification'
+const headings: Record<View, string> = { 'sign-in': 'Welcome Back, Admin', dashboard: 'Admin Dashboard', requests: 'Booking Requests', bookings: 'Booking Management', projects: 'Project Management', pcs: 'PC Management', inventory: 'PC inventory', maintenance: 'Maintenance & Reports', sessions: 'Session Reports & Lab Usage', reports: 'Reports & Complaints', waiting: 'Waiting List Management', students: 'Student Management', settings: 'Admin Settings', availability: 'PC availability', verification: 'QR Verification' }
 const nav: [string, View, string][] = [
   ['Dashboard Overview', 'dashboard', icons.monitor], ['Booking Requests', 'requests', icons.clock], ['Booking Management', 'bookings', icons.check],
-  ['Waiting List', 'waiting', icons.clock], ['PC Management', 'pcs', icons.monitor], ['Student Management', 'students', '380fc2704ebaffe8.svg'],
+  ['Waiting List', 'waiting', icons.clock], ['PC Management', 'pcs', icons.monitor], ['Student Management', 'students', '380fc2704ebaffe8.svg'], ['Project Management', 'projects', icons.check],
   ['Reports & Analytics', 'sessions', icons.arrow], ['Settings', 'settings', icons.wrench],
 ]
 const operations: [string, View, string][] = [['PC overview', 'pcs', icons.wrench], ['Maintenance', 'maintenance', icons.wrench], ['Sessions', 'sessions', icons.wrench], ['Lab Management', 'availability', ''], ['QR Verification', 'verification', ''], ['Reports & Complaints', 'reports', '']]
@@ -69,7 +70,7 @@ export default function Staff({ view }: { view: View }) {
         <Dialog label={<><Asset file={icons.clock} /> {pending.length} new</>} title="Admin notifications" triggerClass="gap-2"><p className="mb-4">{pending.length} booking {pending.length === 1 ? 'request is' : 'requests are'} awaiting review.</p><Action href="/staff/requests">Review requests</Action></Dialog><span>{operator.name}</span>
       </header>
       <div className="grid gap-6 px-5 py-7 sm:px-10 lg:py-8">
-        <div className="flex flex-wrap items-center justify-between gap-5"><div><p className={eyebrow}>Admin Booking Management</p><h1 className="mt-2 font-brand text-[clamp(46px,5vw,64px)] leading-[1.06] font-light">{headings[view]}</h1>
+        <div className="flex flex-wrap items-center justify-between gap-5"><div><p className={eyebrow}>{view === 'projects' ? 'Admin Workspace' : 'Admin Booking Management'}</p><h1 className="mt-2 font-brand text-[clamp(46px,5vw,64px)] leading-[1.06] font-light">{headings[view]}</h1>
           <p className="mt-3">{view === 'dashboard' ? 'Your laboratory overview, booking activity and student session management.' : view === 'pcs' ? 'A live view of your workstations, availability and assigned student sessions.' : view === 'inventory' ? 'Manage your campus PCs, specifications and availability.' : view === 'requests' ? 'Review and respond to student booking requests.' : view === 'sessions' || view === 'maintenance' ? 'Monitor workstation health, resolve technical issues and track laboratory usage.' : ''}</p></div>
           {view === 'dashboard' && <Action href="/staff/requests" className="min-w-52 rounded-lg">Review requests</Action>}
         </div>
@@ -92,6 +93,7 @@ export default function Staff({ view }: { view: View }) {
           </div>
         </>}
         {(view === 'requests' || view === 'bookings') && <StaffBookings bookings={view === 'requests' ? pending : entries} refresh={bookings.refresh} />}
+        {view === 'projects' && <ProjectManagement />}
         {(view === 'pcs' || view === 'availability') && <><Action href="/staff/inventory" className="w-fit min-w-52 rounded-lg">View inventory</Action><div className="flex flex-wrap gap-3"><span className="rounded-full bg-sky px-4 py-2 text-xs">{available.length} Available</span><span className="rounded-full bg-lilac px-4 py-2 text-xs">{active.length} In use</span><span className="rounded-full bg-rose px-4 py-2 text-xs">{computers.filter((entry) => entry.status === 'maintenance').length} Maintenance</span></div>
           <div className="grid gap-5 md:grid-cols-2">{computers.map((pc) => <Link href="/staff/inventory" key={pc.id} className={pane}><Asset file={icons.monitor} /><div className="mt-4 flex flex-wrap items-center justify-between gap-2"><h2 className={subheading}>{pc.code}</h2><Pill value={pc.status === 'available' && !available.some((item) => item.id === pc.id) ? 'in-use' : pc.status} /></div><p className="mt-3 text-sm">{pc.lab} · {pc.specifications}</p></Link>)}</div>{!computers.length && <p>No PCs in inventory.</p>}</>}
         {view === 'inventory' && <Inventory pcs={computers} refresh={pcs.refresh} />}

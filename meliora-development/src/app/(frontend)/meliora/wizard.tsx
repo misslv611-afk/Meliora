@@ -3,13 +3,14 @@
 import Link from 'next/link'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { dateLabel, durations, durationLabel, endTime, labDate, slotAllows, slotTime, starts, validDay } from '@/lib/lab-schedule'
+import { projectCategories } from '@/lib/lab-projects'
 import { lab, referenceLabel, useLab, type Account, type Booking, type PC, type Project } from './client'
 import { Action, Art, Asset, Dialog, Field, Support, icons } from './ui'
 import { AccountForm, ErrorLine, Pill, QRDialog, box, eyebrow, selectClass } from './student'
 
 const stepNames = ['Your details', 'Project', 'Workstation', 'Schedule', 'Review', 'Confirmed']
 const headings = ['Book a Premium AI PC', 'Select Your Project', 'Choose Your Premium AI PC', 'Schedule Your AI PC Session', 'Booking Summary', 'Booking Request Received']
-const descriptions = ['Complete your details to begin your workstation booking.', '', 'Current PC status is shown below. Choose a workstation to continue.', 'Choose an available date, time and duration for your session.', 'Review your booking details before confirming.', '']
+const descriptions = ['Complete your details to begin your workstation booking.', 'Choose an existing project or create a new one to continue.', 'Current PC status is shown below. Choose a workstation to continue.', 'Choose an available date, time and duration for your session.', 'Review your booking details before confirming.', '']
 const sectionTitle = 'font-serif-book text-[26px] leading-[34px]'
 const flag = 'rounded-xl bg-sky px-6 py-4 text-sm'
 
@@ -18,8 +19,9 @@ export default function Wizard({ identity, onIdentityChange, account, onSignIn, 
   const [department, setDepartment] = useState(''), [project, setProject] = useState<Project | null>(null), [pcId, setPcId] = useState('')
   const [day, setDay] = useState(''), [start, setStart] = useState(''), [minutes, setMinutes] = useState(60), [purpose, setPurpose] = useState('')
   const [monthShift, setMonthShift] = useState(0), [result, setResult] = useState<Booking | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState('')
-  const importedPreference = useRef(false)
-  const projects = useLab(account ? 'projects' : null, { docs: [] as Project[] })
+  const importedPreference = useRef(false), heading = useRef<HTMLHeadingElement>(null)
+  const [projectNotice, setProjectNotice] = useState('')
+  const projects = useLab((step === 0 && account) || step === 1 ? 'project-catalog' : null, { docs: [] as Project[] })
   const pc = pcs.find((item) => item.id === pcId)
   const slots = useLab(step === 3 && pc && day ? `availability?pc=${encodeURIComponent(pc.id)}&day=${encodeURIComponent(day)}` : null, { slots: [] as { start: string; available: boolean }[] })
   const selectedAvailable = slots.data.slots.some((slot) => slot.start === start && slot.available)
@@ -54,14 +56,17 @@ export default function Wizard({ identity, onIdentityChange, account, onSignIn, 
   const name = `${identity.name} / ${identity.usn}`
   function move(next: number) {
     setStep(next); setError(''); setManual(false)
+    if (step === 1 || next === 1) requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }))
     window.scrollTo({ top: 0 })
   }
   async function addProject(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (account?.role !== 'student') return
     setBusy(true); setError('')
     try {
       const { doc } = await lab<{ doc: Project }>('projects', Object.fromEntries(new FormData(event.currentTarget)))
-      setProject(doc); setPurpose(doc.description || ''); projects.refresh(); move(2)
+      setProjectNotice(`“${doc.title}” was submitted for approval. It will appear here once an Admin approves and activates it.`)
+      setProject(null); setPurpose(''); projects.refresh(); move(1)
     } catch (e) { setError((e as Error).message) } finally { setBusy(false) }
   }
   async function confirm() {
@@ -94,7 +99,7 @@ export default function Wizard({ identity, onIdentityChange, account, onSignIn, 
         </li>)}
       </ol>
       <div className="mt-9 mb-8 flex flex-wrap items-end justify-between gap-4">
-        <div><p className={eyebrow}>Premium AI Workstations</p><h1 className="mt-2 font-serif-book text-[40px] leading-[48px]">{manual ? 'Enter Your Project Details' : headings[step]}</h1><p className="mt-2 leading-6">{manual ? 'Tell us what you’re building.' : descriptions[step] || name}</p></div>
+        <div><p className={eyebrow}>Premium AI Workstations</p><h1 ref={heading} tabIndex={-1} className="mt-2 font-serif-book text-[40px] leading-[48px]">{manual ? 'Enter Your Project Details' : headings[step]}</h1><p className="mt-2 leading-6">{manual ? 'Tell us what you’re building. We’ll help you find the space to create.' : descriptions[step] || name}</p></div>
         {step === 2 && pcPicker}
       </div>
       <ErrorLine text={error || (step === 2 ? pcError : step === 3 ? slots.error : '')} />
@@ -107,27 +112,45 @@ export default function Wizard({ identity, onIdentityChange, account, onSignIn, 
         </section>
       </div>}
       {step === 1 && !manual && <>
+        {projectNotice && <p role="status" className={`${flag} mb-6`}>{projectNotice}</p>}
         <div className="grid gap-8 md:grid-cols-2">
-          <section className={`${box} min-h-[456px]`}><p className={eyebrow}>01 / Pick up where you left off</p><h2 className={`${sectionTitle} mt-5`}>Select Existing Project</h2><p className="mt-2 text-sm">Your registered projects, all in one place.</p>
-            <p className={`${eyebrow} mt-8`}>{projects.data.docs.length} registered projects · Open the selector</p>
-            {account ? <><label className="mt-3 grid gap-2 font-inter-medium text-sm font-medium">Select Project<select className={selectClass} value={project?.id || ''} onChange={(e) => { const entry = projects.data.docs.find((item) => item.id === e.target.value) || null; setProject(entry); setPurpose(entry?.description || '') }}><option value="">Choose a registered project</option>{projects.data.docs.map((entry) => <option key={entry.id} value={entry.id}>{entry.title}</option>)}</select></label><ErrorLine text={projects.error} /></> : <div className="mt-4"><p className="text-sm">Sign in to see your registered projects.</p>{signIn}</div>}
+          <section className={`${box} min-h-[456px] min-w-0`} data-node-id="432:1409"><p className={eyebrow}>01 / Pick up where you left off</p><h2 className={`${sectionTitle} mt-5`}>Select Existing Project</h2><p className="mt-2 text-sm leading-[22px]">Approved, active projects, all in one place.</p>
+            {projects.error ? <div className="mt-7"><ErrorLine text={projects.error} /><button type="button" className="min-h-11 text-sm underline" onClick={projects.refresh}>Try again</button></div> : projects.loading ? <p className="mt-7 text-sm" role="status">Loading shared projects…</p> : projects.data.docs.length ? <>
+              <p className={`${eyebrow} mt-7`}>{projects.data.docs.length} shared {projects.data.docs.length === 1 ? 'project' : 'projects'}</p>
+              <ul className="mt-4 grid gap-3.5">{projects.data.docs.slice(0, 2).map((entry) => <li key={entry.id} className="grid min-h-16 content-center gap-1 rounded-xl bg-paper px-4 py-2">
+                <p className="font-inter-medium text-sm font-medium break-words">{entry.title}</p><p className="line-clamp-2 text-xs leading-[18px] break-words">{entry.description}</p>
+              </li>)}</ul>
+            </> : <p className="mt-7 rounded-xl bg-paper p-4 text-sm" role="status">No approved, active projects are available yet.</p>}
+            <label className="mt-5 grid gap-2 font-inter-medium text-sm font-medium">Select Project
+              <span className="relative min-w-0">
+                <select data-node-id="432:1421" className={`${selectClass} appearance-none pr-12 font-inter font-normal`} value="" disabled={!projects.data.docs.length || projects.loading || Boolean(projects.error)} onChange={(e) => {
+                  const entry = projects.data.docs.find((item) => item.id === e.target.value)
+                  if (entry) { setProject(entry); setPurpose(entry.description || ''); setProjectNotice(''); move(2) }
+                }}><option value="">Choose a registered project</option>{projects.data.docs.map((entry) => <option key={entry.id} value={entry.id}>{entry.title}</option>)}</select>
+                <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-4 grid w-6 place-items-center"><Asset file={icons.chevron} /></span>
+              </span>
+            </label>
           </section>
-          <section className="min-h-[456px] rounded-xl bg-lilac p-6 sm:p-8"><p className={eyebrow}>02 / Start something new</p><h2 className={`${sectionTitle} mt-5`}>Create New Project</h2><p className="mt-2 text-sm">A new idea deserves a powerful place to begin.</p>
+          <section className="min-h-[456px] min-w-0 rounded-xl bg-lilac p-6 sm:p-8"><p className={eyebrow}>02 / Start something new</p><h2 className={`${sectionTitle} mt-5`}>Create New Project</h2><p className="mt-2 text-sm leading-[22px]">A new idea deserves a powerful place to begin.</p>
             <div className="mt-9 rounded-xl bg-white p-6"><h3 className={sectionTitle}>From possibility<br />to your next breakthrough.</h3><p className="mt-5 text-sm">Add your project details and set a deadline to get started.</p></div>
-            <p className="mt-5 text-sm">Register once. Book whenever you need to build.</p><Action className="mt-5 w-64 max-w-full" onClick={() => setManual(true)}>Add Project</Action>
+            <p className="mt-5 text-sm">Sign in to submit a project for approval.</p><Action className="mt-5 w-64 max-w-full" onClick={() => { setManual(true); setError(''); requestAnimationFrame(() => heading.current?.focus()) }}>Add Project</Action>
           </section>
         </div>
-        <div className={`${flag} mt-6`}><p>A project connects every session to a bigger goal.</p><p className="mt-1 text-xs">Open the selector, choose a registered project, then Continue. Or add a new project.</p></div>
+        <div className={`${flag} mt-6`}><p>A project connects every session to a bigger goal.</p><p className="mt-1 text-xs">Choose an existing project to go straight to workstation selection, or register a new one.</p></div>
       </>}
       {step === 1 && manual && <div className="grid gap-8 md:grid-cols-[2fr_1fr]">
-        <form id="project-form" onSubmit={addProject} className={`${box} grid gap-4`}><h2 className={sectionTitle}>Project information</h2><p className="text-sm">Every great session starts with a clear idea.</p>
-          <div className="grid gap-5 sm:grid-cols-[3fr_2fr]"><Field label="Project Name *" name="title" required maxLength={120} hint="A short, memorable name for your project." /><label className="grid content-start gap-2 text-sm">Project category<select className={selectClass} name="category">{['Computer Vision', 'Machine Learning', 'Natural Language Processing', 'Data Science', 'Other'].map((category) => <option key={category}>{category}</option>)}</select></label></div>
-          <label className="grid gap-2 text-sm">Project Description *<textarea name="description" required maxLength={500} className={`${selectClass} min-h-32`} /></label>
-          <Field label="Project Deadline *" name="deadline" type="date" required min={today} max={horizon} hint="Choose a future date for your project." />
-          {!account && <div><p className="text-sm">Sign in to save your project.</p>{signIn}</div>}
-          <Action type="submit" disabled={!account || busy}>{busy ? 'Saving…' : 'Save Project & Continue'}</Action>
-        </form>
-        <aside className="rounded-xl bg-sky p-8"><Asset file={icons.clock} /><h2 className={`${sectionTitle} mt-6`}>A little context.<br />A better booking.</h2><p className="mt-8">Your project deadline helps determine waiting list priority.</p><p className="mt-5 text-sm leading-relaxed">Add an accurate deadline so available lab time can be allocated fairly when demand is high.</p><p className="mt-12 rounded-xl bg-white p-5 text-sm">Your project stays saved for future sessions.</p></aside>
+        <section className={`${box} grid content-start gap-4`}><h2 className={sectionTitle}>Project information</h2><p className="text-sm">Every great session starts with a clear idea.</p>
+          {account?.role !== 'student' && <div className={flag}><p>Sign in with a student account to submit your project.</p>{signIn}</div>}
+          <form id="project-form" onSubmit={addProject}><fieldset className="grid min-w-0 gap-6" disabled={account?.role !== 'student' || busy}>
+            <div className="grid gap-5 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"><Field label="Project Name *" name="title" required maxLength={120} hint="A short, memorable name for your project." /><label className="grid content-start gap-2 font-inter-medium text-sm font-medium">Project category<span className="relative">
+              <select className="h-16 w-full appearance-none rounded-xl border border-lilac bg-paper px-4 pr-12 font-inter text-base font-normal" name="category">{projectCategories.map((category) => <option key={category}>{category}</option>)}</select>
+              <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-4 grid w-6 place-items-center"><Asset file={icons.chevron} /></span>
+            </span></label></div>
+            <label className="grid gap-2 font-inter-medium text-sm font-medium">Project Description *<textarea name="description" required maxLength={500} className="min-h-[92px] w-full rounded-xl bg-paper p-4 font-inter text-base font-normal" /></label>
+            <Field className="sm:w-3/5" label="Project Deadline *" name="deadline" type="date" required min={today} max={horizon} hint="Choose a future date for your project." />
+          </fieldset></form>
+        </section>
+        <aside className="rounded-xl bg-sky p-8"><Asset file={icons.clock} /><h2 className={`${sectionTitle} mt-6`}>A little context.<br />A better booking.</h2><p className="mt-8">Your project deadline helps determine waiting list priority.</p><p className="mt-5 text-sm leading-relaxed">Add an accurate deadline so available lab time can be allocated fairly when demand is high.</p><div className="mt-12 grid gap-3 rounded-xl bg-white p-5 text-sm"><p className="font-inter-medium font-medium">Admin approval required</p><p>Your submission stays private until an Admin approves and activates it. Once active, its project details appear in the shared catalog.</p></div></aside>
       </div>}
       {step === 2 && <div className="grid gap-6 lg:grid-cols-[1fr_1fr_.8fr]">
         {pcs.slice(0, 2).map((item) => <div key={item.id} className="grid gap-6"><article className={`rounded-xl border bg-paper p-6 ${pcId === item.id ? 'border-ink ring-1 ring-ink' : 'border-lilac'}`}>
@@ -172,13 +195,14 @@ export default function Wizard({ identity, onIdentityChange, account, onSignIn, 
       </div>}
       <div className="mt-6 mb-2 flex flex-wrap items-center justify-between gap-4 text-sm">
         {step === 0 && <Action href="/student/overview" tone="blue" className="w-64 max-w-full" arrow={false}>← Back</Action>}
-        {step > 0 && step < 5 && <Action tone="blue" className="w-64 max-w-full" arrow={false} onClick={() => { if (manual) { setManual(false); setError('') } else move(step === 4 ? 0 : step - 1) }}>{step === 4 ? 'Edit Details' : '← Back'}</Action>}
+        {step > 0 && step < 5 && <Action tone="blue" className="w-64 max-w-full" arrow={false} disabled={manual && busy} onClick={() => move(manual ? 1 : step === 4 ? 0 : step - 1)}>{step === 4 ? 'Edit Details' : '← Back'}</Action>}
         {step === 0 && <p>Your information is used only for lab reservations.</p>}
-        {step === 1 && !manual && !project && <p>Select a project, then choose Continue.</p>}
+        {step === 1 && !manual && <p className="text-sm xl:w-[456px]">Choose a project above to continue.</p>}
+        {step === 1 && manual && <Action type="submit" form="project-form" className="w-64 max-w-full" disabled={account?.role !== 'student' || busy}>{busy ? 'Submitting…' : 'Submit for approval'}</Action>}
         {step === 2 && pc && <p>{pc.code} selected</p>}
         {step === 3 && start && <p>{dateLabel(day)} / {time} / {durationLabel(minutes)}</p>}
         {step === 4 && error && <button type="button" className="min-h-11 underline" onClick={() => { setStart(''); move(3) }}>Choose another time</button>}
-        {step < 4 && !manual && (step !== 1 || project) && <Action className="w-64 max-w-full" disabled={(step === 0 && (!identity.name.trim() || !/^[A-Z0-9-]{5,24}$/.test(identity.usn))) || (step === 2 && pc?.status !== 'available') || (step === 3 && (!day || !selectedAvailable || !purpose.trim() || slots.loading || !!slots.error))} onClick={() => move(step + 1)}>Continue</Action>}
+        {step < 4 && step !== 1 && <Action className="w-64 max-w-full" disabled={(step === 0 && (!identity.name.trim() || !/^[A-Z0-9-]{5,24}$/.test(identity.usn))) || (step === 2 && pc?.status !== 'available') || (step === 3 && (!day || !selectedAvailable || !purpose.trim() || slots.loading || !!slots.error))} onClick={() => move(step + 1)}>Continue</Action>}
         {step === 4 && <Action className="w-64 max-w-full" disabled={busy || !account} onClick={confirm}>{busy ? 'Submitting…' : 'Confirm Booking'}</Action>}
         {step === 5 && result && <><p>Arrive within 10 minutes of your selected start time after approval.</p><QRDialog entry={result} label="View session QR" /><Action href="/student/bookings">Go to My Bookings</Action></>}
       </div>

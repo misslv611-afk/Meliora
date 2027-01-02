@@ -498,6 +498,7 @@ export interface LabProject {
   category?: ('Computer Vision' | 'Machine Learning' | 'Natural Language Processing' | 'Data Science' | 'Other') | null;
   description: string;
   deadline: string;
+  projectStatus?: ('pending' | 'approved' | 'rejected' | 'active' | 'inactive' | 'completed') | null;
   createdBy?:
     | ({
         relationTo: 'admins';
@@ -915,6 +916,7 @@ export interface LabProjectsSelect<T extends boolean = true> {
   category?: T;
   description?: T;
   deadline?: T;
+  projectStatus?: T;
   createdBy?: T;
   updatedBy?: T;
   updatedAt?: T;

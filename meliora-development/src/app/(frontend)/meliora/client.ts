@@ -1,10 +1,11 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import type { ProjectState } from '@/lib/lab-projects'
 
 export type Account = { id: string; name: string; usn?: string; role: 'student' | 'operator' }
 export type PC = { id: string; code: string; lab: string; specifications: string; status: 'available' | 'maintenance' | 'offline' }
-export type Project = { id: string; title: string; description?: string; deadline: string }
+export type Project = { id: string; title: string; description?: string; deadline: string; category?: string | null; projectStatus?: ProjectState | null }
 export type Booking = {
   id: string; reference: string; workstation: PC | string; project: Project | string; owner: Account | string
   day: string; start: string; minutes: number; purpose: string; status: 'pending' | 'confirmed' | 'active' | 'completed' | 'cancelled' | 'rejected'; reason?: string

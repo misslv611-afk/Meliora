@@ -1,7 +1,8 @@
 import { APIError, type Where } from 'payload'
 import QRCode from 'qrcode'
 import { getLabPayload, labAuth } from '@/lib/app-auth'
-import { bookingStates, categories, pcStates } from '@/collections/Meliora'
+import { bookingStates, pcStates, sharedProjects } from '@/collections/Meliora'
+import { projectCategories, projectStates } from '@/lib/lab-projects'
 import { labDate, slotTime, starts, validDay } from '@/lib/lab-schedule'
 
 type Params = { params: Promise<{ operation: string[] }> }
@@ -12,6 +13,9 @@ const access = { overrideAccess: false as const, depth: 0 }
 const write = { ...access, context: { melioraWrite: true } }
 const profile = (user: { id: string | number; name: string; usn?: string | null; role: string }) => ({ id: user.id, name: user.name, usn: user.usn, role: user.role })
 const bookingView = { reference: true, owner: true, workstation: true, project: true, day: true, start: true, minutes: true, status: true, purpose: true, type: true, reason: true } as const
+const catalogView = { title: true, description: true, deadline: true, category: true } as const
+const projectView = { ...catalogView, projectStatus: true } as const
+const bookingProjectView = { title: true, deadline: true } as const
 const publicError = (error: unknown) => error instanceof APIError && [400, 403, 404, 409].includes(error.status) ? fail(error.message, error.status) : fail('The laboratory service could not complete the request. Please try again.', 503)
 
 function appOrigin(request: Request) {
@@ -28,6 +32,13 @@ export async function GET(request: Request, context: Params) {
   const query = new URL(request.url).searchParams
   try {
     const db = await getLabPayload()
+    if (resource === 'project-catalog' && !id) {
+      const { docs } = await db.find({
+        ...access, collection: 'lab-projects', where: sharedProjects, context: { melioraProjectCatalog: true },
+        select: catalogView, sort: ['title', 'id'], pagination: false, limit: 0,
+      })
+      return respond({ docs: docs.map(({ id, title, description, deadline, category }) => ({ id, title, description, deadline, category })) })
+    }
     if (resource === 'pcs' && !id) {
       const { docs } = await db.find({ collection: 'workstations', ...access, sort: 'code', limit: 100 })
       return respond({ docs })
@@ -47,6 +58,15 @@ export async function GET(request: Request, context: Params) {
     const user = await labAuth.currentUser()
     if (resource === 'session' && !id) return respond({ user: user ? profile(user) : null })
     if (!user) return fail('Sign in to continue.', 401)
+    if (resource === 'admin-projects' && !id) {
+      if (user.role !== 'operator') return fail('Administrator access is required.', 403)
+      const page = Number(query.get('page') ?? '1')
+      if (!Number.isSafeInteger(page) || page < 1 || page > 100000) return fail('Invalid project page.', 400)
+      const { docs, hasNextPage } = await db.find({
+        ...access, collection: 'lab-projects', user, select: projectView, sort: ['-createdAt', 'id'], limit: 20, page,
+      })
+      return respond({ docs, hasNextPage })
+    }
     if (resource === 'projects' && !id) {
       const { docs } = await db.find({ ...access, collection: 'lab-projects', user, sort: '-createdAt', limit: 100 })
       return respond({ docs })
@@ -88,10 +108,18 @@ export async function GET(request: Request, context: Params) {
       if (status && bookingStates.some((value) => value === status)) conditions.push({ status: { equals: status } })
       const { docs } = await db.find({
         ...access, collection: 'lab-bookings', user, depth: 1, limit: 100, sort: ['-day', '-start'], context: { melioraPopulate: staff },
-        select: bookingView, populate: { users: { name: true, usn: true }, workstations: { code: true, lab: true, status: true, specifications: true }, 'lab-projects': { title: true, deadline: true } },
+        select: bookingView, populate: { users: { name: true, usn: true }, workstations: { code: true, lab: true, status: true, specifications: true }, 'lab-projects': bookingProjectView },
         where: conditions.length ? { and: conditions } : {},
       })
-      return respond({ docs })
+      // Only resolve missing references from bookings this student is already allowed to read.
+      const projectIDs = [...new Set(docs.flatMap(({ project }) => typeof project === 'string' ? [project] : []))]
+      if (staff || !projectIDs.length) return respond({ docs })
+      const { docs: related } = await db.find({
+        ...access, collection: 'lab-projects', user, where: { id: { in: projectIDs } },
+        context: { melioraBookingProjectIDs: projectIDs }, select: bookingProjectView, limit: projectIDs.length,
+      })
+      const projects = new Map(related.map((project) => [project.id, project]))
+      return respond({ docs: docs.map((entry) => ({ ...entry, project: typeof entry.project === 'string' ? projects.get(entry.project) ?? entry.project : entry.project })) })
     }
     if (resource === 'bookings' && id && action === 'qr') {
       const booking = await db.findByID({ ...access, collection: 'lab-bookings', user, id, select: bookingView })
@@ -135,12 +163,27 @@ export async function POST(request: Request, context: Params) {
     }
     const user = await labAuth.currentUser()
     if (!user) return fail('Sign in to continue.', 401)
-    if (resource === 'projects' && !id && user.role === 'student') {
+    if (resource === 'admin-projects' && user.role !== 'operator') return fail('Administrator access is required.', 403)
+    if (resource === 'admin-projects' && id && action === 'status') {
+      const projectStatus = projectStates.find((value) => value === body.status)
+      if (!projectStatus) return fail('Choose a valid project status.', 400)
+      const doc = await db.update({ ...write, collection: 'lab-projects', user, id, select: projectView, data: { projectStatus } })
+      return respond({ doc })
+    }
+    const studentSubmission = resource === 'projects' && !id && user.role === 'student'
+    if (studentSubmission || (resource === 'admin-projects' && !action)) {
       const title = string(body.title), description = string(body.description, 1400), deadline = string(body.deadline, 10)
-      if (!title || !description || !validDay(deadline)) return fail('Enter a title, description, and deadline within the next 90 days.', 400)
-      const category = categories.find((value) => value === body.category) || 'Other'
-      const doc = await db.create({ ...write, collection: 'lab-projects', user, data: { owner: user.id, title, description, deadline, category } })
-      return respond({ doc }, 201)
+      const parsed = slotTime(deadline, '12:00')
+      const validDate = /^\d{4}-\d{2}-\d{2}$/.test(deadline) && Number.isFinite(parsed.getTime()) && labDate(parsed) === deadline
+      if (!title || !description || (studentSubmission ? !validDay(deadline) : !validDate)) {
+        return fail(studentSubmission ? 'Enter a title, description, and deadline within the next 90 days.' : 'Enter a title, description, and valid deadline.', 400)
+      }
+      const category = projectCategories.find((value) => value === body.category) || 'Other'
+      const data = { title, description, deadline, category }
+      const doc = id
+        ? await db.update({ ...write, collection: 'lab-projects', user, id, select: projectView, data })
+        : await db.create({ ...write, collection: 'lab-projects', user, select: projectView, data: { ...data, owner: user.id } })
+      return respond({ doc }, id ? 200 : 201)
     }
     if (resource === 'waiting' && !id && user.role === 'student') {
       const day = string(body.day, 10), start = string(body.start, 5), pc = string(body.pc, 160), project = string(body.project, 160)
