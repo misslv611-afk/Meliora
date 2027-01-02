@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { Action, Art, Asset, Support } from './meliora/ui'
 
 const studies = [
-  { role: 'Student', tag: '01 / FOR STUDENTS', image: '32780487c5d601b2.png', study: 'STUDY 02 / PERSONAL COMPUTING', lines: ['Your next productive session starts here.', 'Find an available PC and make it yours.'], href: '/student/details', footer: 'VIEW AVAILABLE PCs / BOOK & MANAGE SLOTS', end: 'LEARN & EXPLORE' },
+  { role: 'Student', tag: '01 / FOR STUDENTS', image: '32780487c5d601b2.png', study: 'STUDY 02 / PERSONAL COMPUTING', lines: ['Your next productive session starts here.', 'Find an available PC and make it yours.'], href: '/student/book', footer: 'VIEW AVAILABLE PCs / BOOK & MANAGE SLOTS', end: 'LEARN & EXPLORE' },
   { role: 'Admin', tag: '02 / LAB ADMINISTRATION', image: '07aea7fa4b1c231b.png', study: 'STUDY 03 / CONTROL SYSTEMS', lines: ['Keep your computer lab running smoothly.', 'Manage bookings, PCs, and lab availability.'], href: '/staff/sign-in', footer: 'RESERVATIONS / PCs / LAB AVAILABILITY', end: 'MANAGE & SUPPORT' },
 ]
 
@@ -23,7 +23,7 @@ export default function HomePage() {
           <span className="font-kirang text-xl tracking-[.5px] lg:ml-[64px]">THE DIGITAL COMMONS</span>
           <nav aria-label="Portals" className="flex flex-wrap items-center gap-x-6 xl:ml-auto xl:mr-[8%] xl:gap-x-10">
             <a href="#computers" className="inline-flex min-h-11 items-center font-sour text-xl [font-variation-settings:'wdth'_100]">Computers</a>
-            <Link href="/student/details" className="inline-flex min-h-11 items-center font-zen text-base">Student Portal</Link>
+            <Link href="/student/book" className="inline-flex min-h-11 items-center font-zen text-base">Student Portal</Link>
             <Link href="/staff/sign-in" className="inline-flex min-h-11 items-center font-trade text-xl">Admin Portal</Link>
           </nav>
         </div>
